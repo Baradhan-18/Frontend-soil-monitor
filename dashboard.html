@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoilSense Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --g1:#0D1B07;--g2:#1A3309;--g3:#285218;
+  --lime:#72B836;--gold:#C89A2E;--clay:#8B4513;
+  --fog:#EEF4E2;--sand:#F5EDD5;--white:#FAFEF4;
+  --text:#152007;--muted:#6E7F58;--border:#D5E8B8;
+  --sb:258px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:#ECF3E0;color:var(--text);display:flex;min-height:100vh;}
+
+/* ══ SIDEBAR ══════════════════════════════════════════ */
+.sb{width:var(--sb);background:var(--g1);min-height:100vh;
+    position:fixed;top:0;left:0;display:flex;flex-direction:column;z-index:100;}
+.sb-logo{padding:24px 20px 16px;border-bottom:1px solid rgba(255,255,255,.07);
+         display:flex;align-items:center;gap:11px;}
+.sb-icon{width:38px;height:38px;border-radius:50% 10% 50% 10%;
+         background:linear-gradient(135deg,var(--lime),#3d7a12);
+         display:flex;align-items:center;justify-content:center;font-size:17px;}
+.sb-brand{font-family:'Fraunces',serif;font-size:19px;color:var(--white);}
+.sb-brand b{color:var(--lime);}
+.sb-user{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.07);}
+.ava{width:36px;height:36px;border-radius:50%;background:var(--g3);
+     display:flex;align-items:center;justify-content:center;font-size:16px;margin-bottom:8px;}
+.sb-uname{font-size:13px;font-weight:600;color:var(--white);}
+.sb-ufarm{font-size:11.5px;color:rgba(255,255,255,.4);margin-top:2px;}
+.sb-tag{display:inline-block;background:rgba(114,184,54,.18);color:#A8D97A;
+        font-size:10.5px;padding:2px 8px;border-radius:20px;margin-top:5px;}
+.nav{flex:1;padding:12px 0;}
+.nsec{padding:13px 20px 4px;font-size:10px;text-transform:uppercase;
+      letter-spacing:1.4px;color:rgba(255,255,255,.2);}
+.ni{display:flex;align-items:center;gap:10px;padding:10px 20px;
+    color:rgba(255,255,255,.42);cursor:pointer;font-size:13px;font-weight:500;
+    border-left:3px solid transparent;transition:all .18s;}
+.ni:hover{color:rgba(255,255,255,.8);background:rgba(255,255,255,.04);}
+.ni.on{color:var(--lime);border-left-color:var(--lime);background:rgba(114,184,54,.07);}
+.ni span{font-size:15px;width:18px;text-align:center;}
+.sb-foot{padding:16px 20px;border-top:1px solid rgba(255,255,255,.07);}
+.btn-out{width:100%;padding:9px;background:rgba(176,48,36,.12);
+         border:1px solid rgba(176,48,36,.26);color:#E59A9A;border-radius:8px;
+         font-family:'DM Sans',sans-serif;font-size:12.5px;cursor:pointer;transition:all .2s;}
+.btn-out:hover{background:rgba(176,48,36,.22);}
+
+/* ══ MAIN ════════════════════════════════════════════ */
+.main{margin-left:var(--sb);flex:1;display:flex;flex-direction:column;}
+.topbar{background:white;height:62px;padding:0 28px;
+        display:flex;align-items:center;justify-content:space-between;
+        border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;}
+.tb-title{font-family:'Fraunces',serif;font-size:19px;color:var(--text);}
+.tb-r{display:flex;align-items:center;gap:12px;}
+.live{display:flex;align-items:center;gap:6px;background:#F0FFF4;
+      border:1px solid #B7E4C7;padding:5px 12px;border-radius:20px;font-size:12px;color:#1A6B3A;}
+.dot{width:7px;height:7px;border-radius:50%;background:#2ECC71;animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.25;}}
+.clk{font-size:12px;color:var(--muted);}
+.content{padding:26px 28px;flex:1;}
+.sec{display:none;} .sec.on{display:block;}
+.stitle{font-family:'Fraunces',serif;font-size:18px;color:var(--text);margin-bottom:20px;}
+
+/* ══ METRIC CARDS ════════════════════════════════════ */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px;}
+.mc{background:white;border-radius:13px;padding:19px 21px;border:1px solid var(--border);
+    position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;}
+.mc:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(21,32,7,.1);}
+.mc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.mc-t::before{background:linear-gradient(90deg,#E74C3C,#F1948A);}
+.mc-p::before{background:linear-gradient(90deg,var(--lime),#3d7a12);}
+.mc-m::before{background:linear-gradient(90deg,#2980B9,#85C1E9);}
+.mc-s::before{background:linear-gradient(90deg,var(--gold),#F0C050);}
+.mc-lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:600;margin-bottom:8px;}
+.mc-val{font-family:'Fraunces',serif;font-size:33px;font-weight:700;color:var(--text);line-height:1;}
+.mc-unit{font-size:14px;color:#B0C090;font-family:'DM Sans',sans-serif;font-weight:400;}
+.mc-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;
+          border-radius:20px;font-size:10.5px;font-weight:600;margin-top:7px;}
+.bg-good{background:#F0FFF4;color:#1A6B3A;}
+.bg-warn{background:#FFFBEB;color:#B7770D;}
+.bg-bad {background:#FFF0F0;color:#B03A2E;}
+.mc-ico{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:30px;opacity:.1;}
+
+/* ══ CHART ROW ════════════════════════════════════════ */
+.r2{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:22px;}
+.cc{background:white;border-radius:13px;padding:20px;border:1px solid var(--border);}
+.cc-hd{font-size:13.5px;font-weight:600;color:var(--text);margin-bottom:16px;
+       display:flex;justify-content:space-between;align-items:center;}
+.cc-sub{font-size:11.5px;color:var(--muted);font-weight:400;}
+.cw{position:relative;height:205px;}
+
+/* ══ RING ═════════════════════════════════════════════ */
+.ring-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:205px;}
+.ring-box{position:relative;width:148px;height:148px;}
+.rsvg{transform:rotate(-90deg);}
+.rt{fill:none;stroke:#DDE8C0;stroke-width:10;}
+.rf{fill:none;stroke-width:10;stroke-linecap:round;
+    stroke-dasharray:385;stroke-dashoffset:385;transition:stroke-dashoffset 1.2s ease;}
+.rl{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;}
+.rl-num{font-family:'Fraunces',serif;font-size:30px;font-weight:700;color:var(--text);}
+.rl-sub{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);}
+.rgrade{font-size:12px;font-weight:600;margin-top:10px;padding:4px 14px;border-radius:20px;}
+
+/* ══ CROP CARDS ═══════════════════════════════════════ */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:13px;margin-bottom:22px;}
+.crop{background:white;border-radius:13px;padding:17px;border:1px solid var(--border);transition:all .2s;}
+.crop:hover{transform:translateY(-3px);box-shadow:0 7px 20px rgba(21,32,7,.12);border-color:var(--lime);}
+.crop-em{font-size:36px;display:block;margin-bottom:9px;}
+.crop-nm{font-family:'Fraunces',serif;font-size:16px;color:var(--text);margin-bottom:2px;}
+.crop-lo{font-size:11px;color:var(--muted);margin-bottom:4px;}
+.crop-se{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:6px;}
+.crop-de{font-size:12px;color:#555;line-height:1.5;}
+.crop-tags{margin-top:9px;display:flex;flex-wrap:wrap;gap:5px;}
+.ctag{padding:2px 7px;border-radius:5px;font-size:10.5px;font-weight:500;background:var(--fog);color:var(--g2);}
+.suit-high{background:#F0FFF4;color:#1A6B3A;}
+.suit-med {background:#FFFBEB;color:#B7770D;}
+.suit-low {background:#FFF0F0;color:#B03A2E;}
+
+/* ══ SENSOR FORM ══════════════════════════════════════ */
+.spanel{background:white;border-radius:13px;padding:22px;border:1px solid var(--border);margin-bottom:20px;}
+.igrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:18px;}
+.ig label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--g2);margin-bottom:6px;}
+.ig input,.ig select{
+  width:100%;padding:10px 13px;border:2px solid var(--border);border-radius:9px;
+  font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);background:white;outline:none;transition:all .2s;
+}
+.ig input:focus,.ig select:focus{border-color:var(--lime);box-shadow:0 0 0 3px rgba(114,184,54,.12);}
+.btn-save{padding:10px 26px;background:var(--g2);color:white;border:none;border-radius:9px;
+          font-family:'DM Sans',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;transition:all .2s;}
+.btn-save:hover{background:var(--g3);transform:translateY(-1px);}
+.btn-sim{padding:10px 20px;background:var(--fog);color:var(--g2);border:2px solid #C0D898;
+         border-radius:9px;font-family:'DM Sans',sans-serif;font-size:13.5px;font-weight:500;
+         cursor:pointer;margin-left:9px;transition:all .2s;}
+.btn-sim:hover{background:#D8ECBC;}
+
+/* ══ STATE SECTION ════════════════════════════════════ */
+.sbar{background:white;border-radius:13px;padding:22px;border:1px solid var(--border);margin-bottom:18px;}
+.srow{display:flex;gap:13px;align-items:flex-end;flex-wrap:wrap;}
+.fg{flex:1;min-width:150px;}
+.fg label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;
+          letter-spacing:.5px;color:var(--g2);margin-bottom:6px;}
+.fg select{width:100%;padding:10px 13px;border:2px solid var(--border);border-radius:9px;
+           font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);
+           background:white;outline:none;transition:all .2s;}
+.fg select:focus{border-color:var(--lime);}
+.btn-go{padding:10px 24px;background:var(--g2);color:white;border:none;border-radius:9px;
+        font-family:'DM Sans',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;
+        white-space:nowrap;transition:all .2s;}
+.btn-go:hover{background:var(--g3);}
+.wrow{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:20px;}
+.wtile{background:var(--fog);border-radius:11px;padding:13px;text-align:center;}
+.wico{font-size:22px;margin-bottom:5px;}
+.wval{font-family:'Fraunces',serif;font-size:19px;color:var(--text);}
+.wlbl{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-top:2px;}
+
+/* ══ TABLE ════════════════════════════════════════════ */
+.tw{background:white;border-radius:13px;padding:20px;border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;}
+thead th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);
+         font-weight:600;padding:8px 12px;text-align:left;border-bottom:2px solid var(--border);}
+tbody tr{transition:background .15s;}
+tbody tr:hover{background:var(--fog);}
+tbody td{padding:11px 12px;font-size:13px;border-bottom:1px solid #EEF4E2;}
+.tbg{display:inline-block;padding:2px 9px;border-radius:6px;font-size:11px;font-weight:600;}
+
+/* ══ HEALTH TABLE ═════════════════════════════════════ */
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:22px;}
+
+/* ══ EMPTY ════════════════════════════════════════════ */
+.empty{text-align:center;padding:52px 20px;color:var(--muted);}
+.empty-ic{font-size:44px;margin-bottom:11px;}
+.empty h3{font-size:14.5px;color:#555;margin-bottom:5px;}
+.empty p{font-size:13px;}
+
+/* ══ TOAST ════════════════════════════════════════════ */
+.toast{position:fixed;bottom:26px;right:26px;background:var(--g2);color:white;
+       padding:12px 18px;border-radius:10px;font-size:13px;font-weight:500;
+       box-shadow:0 4px 16px rgba(0,0,0,.22);z-index:999;
+       transform:translateY(60px);opacity:0;transition:all .3s;}
+.toast.show{transform:translateY(0);opacity:1;}
+
+/* ══ SENSOR STATUS BANNER ═══════════════════════════ */
+.sensor-banner{
+  display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;
+  background:white;border-radius:13px;padding:16px 20px;
+  border:1px solid var(--border);align-items:center;
+}
+.s-chip{display:flex;align-items:center;gap:7px;padding:6px 14px;border-radius:100px;font-size:12.5px;font-weight:600;}
+.s-active{background:#F0FFF4;color:#1A6B3A;border:1px solid #B7E4C7;}
+.s-soon{background:#F8F9FA;color:#999;border:1px solid #DDD;}
+.s-dot{width:8px;height:8px;border-radius:50%;}
+.s-dot.on{background:#2ECC71;animation:blink 1.5s infinite;}
+.s-dot.off{background:#CCC;}
+.s-banner-lbl{font-size:12px;color:var(--muted);margin-left:auto;font-style:italic;}
+
+/* ══ COMING SOON CARD ════════════════════════════════ */
+.mc-soon{
+  background:#F8F9FA;border-radius:13px;padding:19px 21px;
+  border:2px dashed #D0D0D0;position:relative;overflow:hidden;
+}
+.soon-tag{
+  position:absolute;top:10px;right:10px;
+  background:#EEE;color:#999;font-size:9.5px;font-weight:700;
+  padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px;
+}
+.mc-soon .mc-lbl{color:#AAA;}
+.mc-soon .mc-val{color:#CCC;font-size:22px;}
+
+/* ══ SUITABILITY BADGE ═══════════════════════════════ */
+.high-b{background:#F0FFF4;color:#1A6B3A;padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:600;}
+.med-b {background:#FFFBEB;color:#B7770D;padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:600;}
+.low-b {background:#FFF0F0;color:#B03A2E;padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:600;}
+
+/* ══ AI SOIL ANALYSIS ════════════════════════════════ */
+.ai-sub{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--lime);margin:4px 0 12px;}
+.ai-prev{max-width:190px;max-height:140px;border-radius:10px;border:1px solid var(--border);display:none;margin-top:10px;}
+.ai-badge{display:inline-block;background:#F0FFF4;color:#1A6B3A;border:1px solid #B7E4C7;border-radius:20px;padding:5px 14px;font-weight:600;font-size:13px;}
+.ai-bar{height:7px;background:#DDE8C0;border-radius:4px;overflow:hidden;margin:3px 0 10px;}
+.ai-bar>div{height:100%;background:linear-gradient(90deg,var(--lime),#3d7a12);}
+.ai-warn{background:#FFFBEB;color:#B7770D;border-radius:9px;padding:9px 13px;margin-top:12px;font-size:12.5px;line-height:1.5;}
+.ai-crop{margin-bottom:16px;}
+.ai-crop-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.ai-crop-nm{font-family:'Fraunces',serif;font-size:19px;color:var(--text);}
+.ai-crop-nm small{font-family:'DM Sans',sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-left:8px;}
+.ai-note{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.55;}
+.ai-tblh{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--g2);margin:14px 0 6px;}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr);}}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sb">
+  <div class="sb-logo">
+    <div class="sb-icon">🌱</div>
+    <div class="sb-brand">Soil<b>Sense</b></div>
+  </div>
+  <div class="sb-user">
+    <div class="ava">👨‍🌾</div>
+    <div class="sb-uname" id="sbName">—</div>
+    <div class="sb-ufarm" id="sbFarm">—</div>
+    <div class="sb-tag"   id="sbState">—</div>
+  </div>
+  <nav class="nav">
+    <div class="nsec">Monitor</div>
+    <div class="ni on" onclick="go('overview')"><span>📊</span> Overview</div>
+    <div class="ni"    onclick="go('readings')"><span>🌡️</span> Add Reading</div>
+    <div class="nsec">Analysis</div>
+    <div class="ni"    onclick="go('health')">  <span>❤️</span> Soil Health</div>
+    <div class="ni"    onclick="go('rec')">     <span>🌾</span> Recommendations</div>
+    <div class="ni"    onclick="go('ai')">      <span>🤖</span> AI Soil Analysis</div>
+    <div class="ni"    onclick="go('state')">   <span>🗺️</span> State-wise Crops</div>
+    <div class="nsec">Records</div>
+    <div class="ni"    onclick="go('history')"> <span>📋</span> Reading History</div>
+  </nav>
+  <div class="sb-foot">
+    <button class="btn-out" onclick="logout()">🚪 Sign Out</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar">
+    <div class="tb-title" id="ptitle">Overview Dashboard</div>
+    <div class="tb-r">
+      <div class="live"><div class="dot"></div>Sensors Live</div>
+      <div class="clk" id="clk">—</div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ══ OVERVIEW ═══════════════════════════════════════════════════════════ -->
+    <div class="sec on" id="sec-overview">
+      <!-- Sensor Status Banner -->
+      <div class="sensor-banner">
+        <span style="font-size:13px;font-weight:600;color:var(--text)">Arduino Uno Sensors:</span>
+        <div class="s-chip s-active"><div class="s-dot on"></div>🌡️ Temperature — Active</div>
+        <div class="s-chip s-active"><div class="s-dot on"></div>💧 Moisture — Active</div>
+        <div class="s-chip s-soon"><div class="s-dot off"></div>⚗️ pH — Not connected</div>
+        <div class="s-chip s-soon"><div class="s-dot off"></div>🌿 NPK — Not connected</div>
+        <span class="s-banner-lbl">Health score uses Temperature + Moisture · More sensors = better accuracy</span>
+      </div>
+
+      <div class="g4">
+        <!-- ACTIVE: Temperature -->
+        <div class="mc mc-t">
+          <div class="mc-ico">🌡️</div>
+          <div class="mc-lbl">Temperature <span style="font-size:9px;background:#F0FFF4;color:#1A6B3A;padding:1px 5px;border-radius:4px;vertical-align:middle">LIVE</span></div>
+          <div class="mc-val"><span id="m-temp">--</span><span class="mc-unit"> °C</span></div>
+          <div class="mc-badge bg-good" id="m-temp-b">—</div>
+        </div>
+        <!-- ACTIVE: Moisture -->
+        <div class="mc mc-m">
+          <div class="mc-ico">💧</div>
+          <div class="mc-lbl">Moisture <span style="font-size:9px;background:#F0FFF4;color:#1A6B3A;padding:1px 5px;border-radius:4px;vertical-align:middle">LIVE</span></div>
+          <div class="mc-val"><span id="m-moist">--</span><span class="mc-unit"> %</span></div>
+          <div class="mc-badge bg-good" id="m-moist-b">—</div>
+        </div>
+        <!-- COMING SOON: pH -->
+        <div class="mc-soon">
+          <div class="soon-tag">Coming Soon</div>
+          <div class="mc-lbl">⚗️ pH Level</div>
+          <div class="mc-val">—</div>
+          <div style="font-size:11px;color:#BBB;margin-top:8px;">Connect pH sensor<br>to Arduino A1</div>
+        </div>
+        <!-- COMING SOON: NPK -->
+        <div class="mc-soon">
+          <div class="soon-tag">Coming Soon</div>
+          <div class="mc-lbl">🌿 NPK Nutrients</div>
+          <div class="mc-val">—</div>
+          <div style="font-size:11px;color:#BBB;margin-top:8px;">Connect NPK sensor<br>to Arduino A2</div>
+        </div>
+      </div>
+
+      <!-- Health Score — full width below active sensors -->
+      <div style="background:white;border-radius:13px;padding:16px 22px;border:1px solid var(--border);margin-bottom:22px;display:flex;align-items:center;gap:24px;">
+        <div>
+          <div class="mc-lbl">🏆 Soil Health Score</div>
+          <div style="font-family:Fraunces,serif;font-size:38px;font-weight:700;color:var(--text);line-height:1.1">
+            <span id="m-score">--</span><span style="font-size:16px;color:#B0C090;font-family:DM Sans,sans-serif">/100</span>
+          </div>
+          <div class="mc-badge" id="m-score-b" style="margin-top:8px;">—</div>
+        </div>
+        <div style="flex:1;font-size:12.5px;color:var(--muted);line-height:1.7;border-left:2px solid var(--border);padding-left:20px;">
+          Score is calculated from <strong>Temperature</strong> and <strong>Moisture</strong> (2 active sensors).<br>
+          Adding <strong>pH sensor</strong> will increase accuracy by up to 34 additional points.<br>
+          Adding <strong>NPK sensor</strong> will add full nutrient analysis to the score.
+        </div>
+      </div>
+
+      <div class="r2">
+        <div class="cc">
+          <div class="cc-hd">Sensor Trend <span class="cc-sub">Last 10 readings</span></div>
+          <div class="cw"><canvas id="trendChart"></canvas></div>
+        </div>
+        <div class="cc">
+          <div class="cc-hd">Health Score</div>
+          <div class="ring-wrap">
+            <div class="ring-box">
+              <svg class="rsvg" width="148" height="148" viewBox="0 0 148 148">
+                <circle class="rt" cx="74" cy="74" r="62"/>
+                <circle class="rf" id="rfill" cx="74" cy="74" r="62" stroke="url(#rg)"/>
+                <defs>
+                  <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%"   style="stop-color:#72B836"/>
+                    <stop offset="100%" style="stop-color:#C89A2E"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="rl">
+                <div class="rl-num" id="rnum">--</div>
+                <div class="rl-sub">Score</div>
+              </div>
+            </div>
+            <div class="rgrade" id="rgrade">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stitle">Recommended Crops for Your Farm</div>
+      <div class="cgrid" id="ov-crops">
+        <div class="empty"><div class="empty-ic">🌱</div><h3>Add a soil reading first</h3><p>Recommendations will appear here</p></div>
+      </div>
+    </div>
+
+    <!-- ══ ADD READING ════════════════════════════════════════════════════════ -->
+    <div class="sec" id="sec-readings">
+      <h2 class="stitle">Add Soil Reading</h2>
+
+      <!-- Arduino status note -->
+      <div style="background:#F0FFF4;border:1px solid #B7E4C7;border-radius:11px;padding:14px 18px;margin-bottom:18px;font-size:13px;color:#1A6B3A;display:flex;gap:10px;align-items:flex-start;">
+        <span style="font-size:20px">🔌</span>
+        <div>
+          <strong>Arduino Uno Connected</strong> — Data is collected automatically via <code>arduino_reader.py</code>.<br>
+          You can also enter readings manually below. Only Temperature and Moisture are required — other sensors coming soon.
+        </div>
+      </div>
+
+      <div class="spanel">
+        <!-- ACTIVE SENSORS -->
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--lime);margin-bottom:12px;">✅ Active Sensors (Arduino Uno)</div>
+        <div class="igrid" style="margin-bottom:20px;">
+          <div class="ig">
+            <label>🌡️ Temperature (°C) *</label>
+            <input type="number" id="i-temp" placeholder="e.g. 27.5" step="0.1">
+          </div>
+          <div class="ig">
+            <label>💧 Moisture (%) *</label>
+            <input type="number" id="i-moist" placeholder="e.g. 55" step="1" min="0" max="100">
+          </div>
+          <div class="ig">
+            <label>📍 Location Note</label>
+            <input type="text" id="i-loc" placeholder="e.g. North field, Plot A">
+          </div>
+        </div>
+
+        <!-- FUTURE SENSORS -->
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#AAA;margin-bottom:12px;">⏳ Future Sensors (Not Yet Connected)</div>
+        <div class="igrid" style="margin-bottom:20px;opacity:.45;pointer-events:none;">
+          <div class="ig">
+            <label>⚗️ pH Level</label>
+            <input type="number" id="i-ph" placeholder="Coming soon" step="0.1" min="0" max="14" disabled>
+          </div>
+          <div class="ig">
+            <label>🌿 Nitrogen (kg/ha)</label>
+            <input type="number" id="i-n" placeholder="Coming soon" step="1" disabled>
+          </div>
+          <div class="ig">
+            <label>🧪 Phosphorus (kg/ha)</label>
+            <input type="number" id="i-p" placeholder="Coming soon" step="1" disabled>
+          </div>
+          <div class="ig">
+            <label>⚡ Potassium (kg/ha)</label>
+            <input type="number" id="i-k" placeholder="Coming soon" step="1" disabled>
+          </div>
+        </div>
+
+        <button class="btn-save" onclick="saveReading()">💾 Save Reading</button>
+        <button class="btn-sim"  onclick="simReading()">🎲 Simulate Arduino</button>
+      </div>
+    </div>
+
+    <!-- ══ SOIL HEALTH ════════════════════════════════════════════════════════ -->
+    <div class="sec" id="sec-health">
+      <h2 class="stitle">Soil Health Analysis</h2>
+      <div class="g4">
+        <div class="mc mc-t"><div class="mc-lbl">🌡️ Temperature <span style="font-size:9px;background:#F0FFF4;color:#1A6B3A;padding:1px 5px;border-radius:4px;vertical-align:middle">LIVE</span></div><div class="mc-val"><span id="h-temp">--</span><span class="mc-unit"> °C</span></div><div class="mc-badge" id="h-temp-b">—</div></div>
+        <div class="mc mc-m"><div class="mc-lbl">💧 Moisture <span style="font-size:9px;background:#F0FFF4;color:#1A6B3A;padding:1px 5px;border-radius:4px;vertical-align:middle">LIVE</span></div><div class="mc-val"><span id="h-moist">--</span><span class="mc-unit"> %</span></div><div class="mc-badge" id="h-moist-b">—</div></div>
+        <div class="mc-soon"><div class="soon-tag">Coming Soon</div><div class="mc-lbl">⚗️ pH Level</div><div class="mc-val">—</div><div style="font-size:11px;color:#BBB;margin-top:6px">Sensor not connected</div></div>
+        <div class="mc mc-s"><div class="mc-lbl">🏆 Score (Temp+Moisture)</div><div class="mc-val"><span id="h-score">--</span><span class="mc-unit">/100</span></div><div class="mc-badge" id="h-score-b">—</div></div>
+      </div>
+      <div class="tw">
+        <div class="cc-hd" style="margin-bottom:14px;">Parameter Breakdown & Advice</div>
+        <table>
+          <thead><tr><th>Parameter</th><th>Reading</th><th>Optimal Range</th><th>Status</th><th>Recommendation</th></tr></thead>
+          <tbody id="htbl"><tr><td colspan="5" style="text-align:center;padding:36px;color:var(--muted)">No readings yet — add sensor data first</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ RECOMMENDATIONS ════════════════════════════════════════════════════ -->
+    <div class="sec" id="sec-rec">
+      <h2 class="stitle">Crop Recommendations</h2>
+      <div class="spanel" style="margin-bottom:20px;">
+        <div class="igrid">
+          <div class="ig"><label>Temperature (°C)</label><input type="number" id="rc-temp"  placeholder="25" step="0.1"></div>
+          <div class="ig"><label>pH Level</label>        <input type="number" id="rc-ph"    placeholder="6.5" step="0.1"></div>
+          <div class="ig"><label>Moisture (%)</label>    <input type="number" id="rc-moist" placeholder="50" step="1"></div>
+          <div class="ig">
+            <label>State</label>
+            <select id="rc-state"><option value="">Select state</option></select>
+          </div>
+        </div>
+        <button class="btn-save" onclick="getRec()">🌾 Find Crops</button>
+      </div>
+
+      <div id="rec-weather" style="display:none;margin-bottom:20px;">
+        <div class="stitle" style="font-size:15px;margin-bottom:13px;">🌤️ State Weather Conditions</div>
+        <div class="wrow">
+          <div class="wtile"><div class="wico">🌡️</div><div class="wval" id="rw-t">—</div><div class="wlbl">Avg Temp °C</div></div>
+          <div class="wtile"><div class="wico">💧</div><div class="wval" id="rw-h">—</div><div class="wlbl">Humidity %</div></div>
+          <div class="wtile"><div class="wico">🌧️</div><div class="wval" id="rw-r">—</div><div class="wlbl">Rainfall mm</div></div>
+          <div class="wtile"><div class="wico">🌿</div><div class="wval" id="rw-s">—</div><div class="wlbl">Season</div></div>
+        </div>
+      </div>
+
+      <div id="sensor-sec" style="display:none;margin-bottom:6px;">
+        <div class="stitle" style="font-size:15px;margin-bottom:12px;">✅ Matched by Sensor Values</div>
+        <div class="cgrid" id="rc-sensor"></div>
+      </div>
+      <div id="state-sec" style="display:none;">
+        <div class="stitle" style="font-size:15px;margin-bottom:12px;">🗺️ All Crops for Selected State</div>
+        <div class="cgrid" id="rc-state-crops"></div>
+      </div>
+      <div id="rec-empty" class="empty">
+        <div class="empty-ic">🌾</div><h3>Enter soil conditions above</h3><p>to get matching crop recommendations</p>
+      </div>
+    </div>
+
+    <!-- ══ STATE EXPLORER ═════════════════════════════════════════════════════ -->
+    <div class="sec" id="sec-state">
+      <h2 class="stitle">State-wise Crop Explorer</h2>
+      <div class="sbar">
+        <div class="srow">
+          <div class="fg"><label>Select Indian State</label><select id="stDrop"><option value="">— Choose a State —</option></select></div>
+          <button class="btn-go" onclick="loadState()">🔍 Explore</button>
+        </div>
+      </div>
+      <div id="st-weather" style="display:none;margin-bottom:20px;">
+        <div class="stitle" style="font-size:15px;margin-bottom:13px;">🌤️ Weather Profile</div>
+        <div class="wrow">
+          <div class="wtile"><div class="wico">🌡️</div><div class="wval" id="sw-t">—</div><div class="wlbl">Avg Temp °C</div></div>
+          <div class="wtile"><div class="wico">💧</div><div class="wval" id="sw-h">—</div><div class="wlbl">Humidity %</div></div>
+          <div class="wtile"><div class="wico">🌧️</div><div class="wval" id="sw-r">—</div><div class="wlbl">Annual Rain mm</div></div>
+          <div class="wtile"><div class="wico">🌿</div><div class="wval" id="sw-s">—</div><div class="wlbl">Season</div></div>
+        </div>
+      </div>
+      <div class="cgrid" id="st-crops">
+        <div class="empty"><div class="empty-ic">🗺️</div><h3>Select a state above</h3><p>See all crops suited to that region</p></div>
+      </div>
+    </div>
+
+    <!-- ══ HISTORY ════════════════════════════════════════════════════════════ -->
+    <div class="sec" id="sec-history">
+      <h2 class="stitle">Reading History</h2>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Date & Time</th><th>Temp °C</th><th>pH</th><th>Moisture %</th><th>N</th><th>P</th><th>K</th><th>Matched Crops</th><th>Score</th></tr>
+          </thead>
+          <tbody id="htbl2">
+            <tr><td colspan="10" style="text-align:center;padding:36px;color:var(--muted)">No readings recorded yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ AI SOIL ANALYSIS ═══════════════════════════════════════════════════ -->
+    <div class="sec" id="sec-ai">
+      <h2 class="stitle">AI Soil Analysis</h2>
+
+      <div style="background:#F0FFF4;border:1px solid #B7E4C7;border-radius:11px;padding:14px 18px;margin-bottom:18px;font-size:13px;color:#1A6B3A;display:flex;gap:10px;align-items:flex-start;">
+        <span style="font-size:20px">🤖</span>
+        <div>
+          <strong>Arduino sensors + soil photo</strong> — Temperature and moisture are loaded from your latest Arduino reading.
+          Upload a photo of the soil to predict its type, then get the best crops with the <strong>fertilizer type and amount</strong> for each, and download the report as a PDF.
+        </div>
+      </div>
+
+      <div class="spanel">
+        <div class="ai-sub">① Sensor readings</div>
+        <div class="igrid" style="margin-bottom:8px;">
+          <div class="ig"><label>🌡️ Temperature (°C) *</label><input type="number" id="ai-temp" placeholder="from Arduino" step="0.1"></div>
+          <div class="ig"><label>💧 Moisture (%) *</label><input type="number" id="ai-moist" placeholder="from Arduino" step="0.1" min="0" max="100"></div>
+          <div class="ig"><label>⚗️ Soil pH (optional)</label><input type="number" id="ai-ph" placeholder="e.g. 6.5" step="0.1" min="3" max="10"></div>
+          <div class="ig"><label>📐 Farm Area (acres)</label><input type="number" id="ai-area" value="1" step="0.1" min="0.1"></div>
+        </div>
+        <div id="ai-src" style="font-size:12px;color:var(--muted);margin-bottom:20px;">—</div>
+
+        <div class="ai-sub">② Soil photo</div>
+        <div class="igrid" style="margin-bottom:20px;">
+          <div class="ig">
+            <label>📷 Upload soil photo</label>
+            <input type="file" id="ai-file" accept="image/*" onchange="aiPreview(this)">
+            <img id="ai-prev" class="ai-prev" alt="Soil preview">
+          </div>
+          <div class="ig">
+            <label>…or choose soil type manually</label>
+            <select id="ai-soiltype">
+              <option value="">Use the photo</option>
+              <option>Alluvial</option><option>Black</option><option>Clay</option>
+              <option>Laterite</option><option>Red</option><option>Sandy</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-save" id="ai-go" onclick="aiAnalyse()">🤖 Analyse &amp; Recommend</button>
+        <button class="btn-sim" onclick="aiLoadSensor()">🔄 Get latest Arduino reading</button>
+      </div>
+
+      <div id="ai-out" style="display:none;">
+        <div id="ai-summary"></div>
+        <div class="cc" id="ai-soil-out" style="margin-bottom:22px;"></div>
+        <div class="stitle">Recommended Crops &amp; Fertilizers</div>
+        <div id="ai-crops"></div>
+        <button class="btn-save" id="ai-pdf" onclick="aiDownload()">⬇ Download Report (PDF)</button>
+        <div class="ai-note" style="margin-top:12px;">General guideline only — confirm with a soil test or your local agriculture officer.</div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '';
+let user = null, tChart = null;
+const TITLES = {
+  overview:'Overview Dashboard', readings:'Add Soil Reading',
+  health:'Soil Health Analysis', rec:'Crop Recommendations',
+  state:'State-wise Explorer',   history:'Reading History',
+  ai:'AI Soil Analysis'
+};
+
+// ── Boot ──────────────────────────────────────────────────────────────
+addEventListener('DOMContentLoaded', ()=>{
+  const s = localStorage.getItem('ssUser');
+  if(!s){ location.href='/'; return; }
+  user = JSON.parse(s);
+  document.getElementById('sbName').textContent  = user.full_name  || user.username || '—';
+  document.getElementById('sbFarm').textContent  = user.farm_name  || 'My Farm';
+  document.getElementById('sbState').textContent = user.state      || '—';
+  loadStates();
+  loadDashboard();
+  tick(); setInterval(tick, 1000);
+  // Auto-refresh sensor data every 10 seconds
+  setInterval(autoRefresh, 10000);
+});
+
+function tick(){ document.getElementById('clk').textContent = new Date().toLocaleTimeString('en-IN'); }
+
+// ── Auto Refresh ──────────────────────────────────────────────────────
+let lastReadingId = null;
+
+async function autoRefresh(){
+  try{
+    const d = await fetch(API+'/api/dashboard/'+user.id).then(r=>r.json());
+    if(!d.latest) return;
+
+    // Only update UI if a NEW reading came in
+    if(d.latest.id !== lastReadingId){
+      lastReadingId = d.latest.id;
+      applyMetrics(d.latest);
+      if(d.history.length) buildChart(d.history);
+      buildHistory(d.history.slice().reverse());
+      loadOvRec(d.latest);
+      // Flash the live indicator green to show new data arrived
+      const dot = document.querySelector('.dot');
+      const live = document.querySelector('.live');
+      live.style.background = '#D4EDDA';
+      live.style.color = '#155724';
+      live.innerHTML = '<div class="dot"></div>New Data!';
+      setTimeout(()=>{
+        live.style.background = '';
+        live.style.color = '';
+        live.innerHTML = '<div class="dot"></div>Sensors Live';
+      }, 3000);
+      toast('🔄 Dashboard updated — new reading from Arduino');
+    }
+  }catch(e){
+    // silently skip — server may be busy
+  }
+}
+
+// ── Navigation ────────────────────────────────────────────────────────
+function go(id){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on'));
+  document.getElementById('sec-'+id).classList.add('on');
+  document.querySelectorAll('.ni').forEach(n=>{
+    if(n.getAttribute('onclick')?.includes(`'${id}'`)) n.classList.add('on');
+  });
+  document.getElementById('ptitle').textContent = TITLES[id]||id;
+  if(id==='ai') aiOnOpen();
+}
+
+// ── States ────────────────────────────────────────────────────────────
+async function loadStates(){
+  try{
+    const {states} = await fetch(`${API}/api/states`).then(r=>r.json());
+    ['stDrop','rc-state'].forEach(sid=>{
+      const sel = document.getElementById(sid);
+      const ph  = sid==='stDrop' ? '— Choose a State —' : 'Select state';
+      sel.innerHTML = `<option value="">${ph}</option>`;
+      states.forEach(s=>{
+        const o=document.createElement('option'); o.value=s; o.textContent=s;
+        if(s===user.state) o.selected=true;
+        sel.appendChild(o);
+      });
+    });
+  }catch(e){}
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────
+async function loadDashboard(){
+  try{
+    const d = await fetch(`${API}/api/dashboard/${user.id}`).then(r=>r.json());
+    if(d.latest)  applyMetrics(d.latest);
+    if(d.history.length) buildChart(d.history);
+    buildHistory(d.history.slice().reverse());
+    if(d.latest) loadOvRec(d.latest);  // load recs even if no state set
+  }catch(e){}
+}
+
+// ── Metrics ───────────────────────────────────────────────────────────
+function applyMetrics(r){
+  const sc = calcScore(r.ph, r.moisture, r.temperature);
+  setV('m-temp', r.temperature); bdg('m-temp-b', r.temperature, 15, 30);
+  setV('m-ph',   r.ph);          bdg('m-ph-b',   r.ph,          6.0, 7.5);
+  setV('m-moist',r.moisture);    bdg('m-moist-b', r.moisture,   40,  70);
+  setV('m-score',sc);            scoreBdg('m-score-b', sc);
+  setV('rnum', sc); setRing(sc);
+  setV('h-temp', r.temperature); bdg('h-temp-b', r.temperature, 15, 30);
+  setV('h-ph',   r.ph);          bdg('h-ph-b',   r.ph,          6.0, 7.5);
+  setV('h-moist',r.moisture);    bdg('h-moist-b', r.moisture,   40,  70);
+  setV('h-score',sc);            scoreBdg('h-score-b', sc);
+  buildHealthTable(r, sc);
+}
+function setV(id,v){ const e=document.getElementById(id); if(e) e.textContent=v??'—'; }
+
+function bdg(id, val, lo, hi){
+  const el=document.getElementById(id); if(!el) return;
+  const [cls,txt] = val>=lo&&val<=hi ? ['bg-good','✅ Optimal']
+    : val>=lo*.82&&val<=hi*1.18 ? ['bg-warn','⚠️ Acceptable'] : ['bg-bad','❌ Poor'];
+  el.className='mc-badge '+cls; el.textContent=txt;
+}
+function scoreBdg(id, s){
+  const el=document.getElementById(id); if(!el) return;
+  const [cls,txt] = s>=80?['bg-good','🌟 Excellent']:s>=60?['bg-warn','👍 Good']:s>=40?['bg-warn','⚠️ Fair']:['bg-bad','❌ Poor'];
+  el.className='mc-badge '+cls; el.textContent=txt;
+}
+function calcScore(ph, m, t){
+  // Only temp + moisture are active (Arduino Uno)
+  // ph is reserved for future sensor — not counted
+  let s=0;
+  s += t>=15&&t<=30?50: t>=10&&t<=35?30:10;
+  s += m>=40&&m<=70?50: m>=25&&m<=85?30:10;
+  return Math.min(s,100);
+}
+function setRing(s){
+  document.getElementById('rfill').style.strokeDashoffset = 385 - (385*s/100);
+  const gr=document.getElementById('rgrade');
+  const [txt,clr,bg]=s>=80?['🌟 Excellent','#1A6B3A','#F0FFF4']:s>=60?['👍 Good','#B7770D','#FFFBEB']:s>=40?['⚠️ Fair','#EA580C','#FFF7ED']:['❌ Poor','#B03A2E','#FFF0F0'];
+  gr.textContent=txt; gr.style.color=clr; gr.style.background=bg;
+  gr.style.cssText+=';padding:4px 14px;border-radius:20px;font-weight:600;font-size:12px;';
+}
+
+// ── Chart ─────────────────────────────────────────────────────────────
+function buildChart(hist){
+  const lbl=hist.map(r=>{ const d=new Date(r.recorded_at); return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'); });
+  const ctx=document.getElementById('trendChart').getContext('2d');
+  if(tChart) tChart.destroy();
+  tChart=new Chart(ctx,{
+    type:'line', data:{labels:lbl,datasets:[
+      {label:'Temp °C',data:hist.map(r=>r.temperature),borderColor:'#E74C3C',backgroundColor:'rgba(231,76,60,.07)',tension:.4,pointRadius:3},
+      {label:'pH',     data:hist.map(r=>r.ph),          borderColor:'#72B836',backgroundColor:'rgba(114,184,54,.07)',tension:.4,pointRadius:3},
+      {label:'Moisture',data:hist.map(r=>r.moisture),   borderColor:'#2980B9',backgroundColor:'rgba(41,128,185,.07)',tension:.4,pointRadius:3},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'top',labels:{font:{family:'DM Sans',size:12},boxWidth:11}}},
+      scales:{x:{grid:{color:'#EEF4E2'},ticks:{font:{family:'DM Sans'}}},
+              y:{grid:{color:'#EEF4E2'},ticks:{font:{family:'DM Sans'}}}}}
+  });
+}
+
+// ── Health Table ──────────────────────────────────────────────────────
+function buildHealthTable(r,sc){
+  const rows=[
+    ['Temperature', r.temperature+'°C', '15–30°C',
+     r.temperature>=15&&r.temperature<=30?'✅ Optimal':r.temperature>=10&&r.temperature<=35?'⚠️ Acceptable':'❌ Stress',
+     r.temperature<15?'Warm the soil with mulching':r.temperature>30?'Shade crop beds & irrigate more':'Conditions are ideal'],
+    ['pH Level', r.ph, '6.0–7.5',
+     r.ph>=6.0&&r.ph<=7.5?'✅ Optimal':r.ph>=5.5&&r.ph<=8.0?'⚠️ Acceptable':'❌ Out of Range',
+     r.ph<6.0?'Add agricultural lime to raise pH':r.ph>7.5?'Add sulphur or acidic fertiliser':'pH is balanced'],
+    ['Moisture', r.moisture+'%', '40–70%',
+     r.moisture>=40&&r.moisture<=70?'✅ Optimal':r.moisture>=25&&r.moisture<=85?'⚠️ Acceptable':'❌ Poor',
+     r.moisture<40?'Increase irrigation frequency':r.moisture>70?'Improve drainage, reduce watering':'Moisture level is ideal'],
+    ['Nitrogen',   r.nitrogen   ? r.nitrogen+'  kg/ha'   : 'Not measured', '40–80 kg/ha',  r.nitrogen?r.nitrogen>=40?'✅ Sufficient':'⚠️ Low':'—', 'Apply urea or compost if low'],
+    ['Phosphorus', r.phosphorus ? r.phosphorus+' kg/ha'  : 'Not measured', '30–60 kg/ha',  r.phosphorus?r.phosphorus>=30?'✅ Sufficient':'⚠️ Low':'—', 'Add superphosphate if low'],
+    ['Potassium',  r.potassium  ? r.potassium+' kg/ha'   : 'Not measured', '40–80 kg/ha',  r.potassium?r.potassium>=40?'✅ Sufficient':'⚠️ Low':'—', 'Apply potash if low'],
+    ['Overall Score', sc+'/100', '≥80 Excellent', sc>=80?'🌟 Excellent':sc>=60?'👍 Good':sc>=40?'⚠️ Fair':'❌ Poor', 'Address the parameters above to improve score'],
+  ];
+  document.getElementById('htbl').innerHTML = rows.map(([p,v,rng,st,adv])=>
+    `<tr><td style="font-weight:500">${p}</td><td>${v}</td>
+         <td style="color:var(--muted);font-size:12px">${rng}</td>
+         <td>${st}</td>
+         <td style="font-size:12px;color:var(--muted)">${adv}</td></tr>`
+  ).join('');
+}
+
+// ── History ───────────────────────────────────────────────────────────
+function buildHistory(rows){
+  if(!rows.length) return;
+  document.getElementById('htbl2').innerHTML = rows.map((r,i)=>{
+    const sc=r.health_score||calcScore(r.ph,r.moisture,r.temperature);
+    const [cls,clr,bg]=sc>=80?['','#1A6B3A','#F0FFF4']:sc>=60?['','#B7770D','#FFFBEB']:sc>=40?['','#EA580C','#FFF7ED']:['','#B03A2E','#FFF0F0'];
+    return `<tr>
+      <td>${i+1}</td>
+      <td style="font-size:12px">${new Date(r.recorded_at).toLocaleString('en-IN')}</td>
+      <td>${r.temperature??'—'}</td><td>${r.ph??'—'}</td><td>${r.moisture??'—'}</td>
+      <td>${r.nitrogen??'—'}</td><td>${r.phosphorus??'—'}</td><td>${r.potassium??'—'}</td>
+      <td style="font-size:12px">${r.matched_crops||'<span style="color:var(--muted)">None matched</span>'}</td>
+      <td><span class="tbg" style="background:${bg};color:${clr}">${sc>=80?'Excellent':sc>=60?'Good':sc>=40?'Fair':'Poor'} (${sc})</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Overview recs ─────────────────────────────────────────────────────
+async function loadOvRec(r){
+  try{
+    const d=await fetch(`${API}/api/recommend`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ph:r.ph,moisture:r.moisture,temperature:r.temperature,state:user.state})
+    }).then(r=>r.json());
+    const crops=[...(d.sensor_crops||[]),...(d.state_crops||[])];
+    const seen=new Set(); const unique=crops.filter(c=>{ const k=c.name||c.crop_name; return seen.has(k)?false:seen.add(k); });
+    renderCrops(unique.slice(0,6),'ov-crops');
+  }catch(e){}
+}
+
+// ── Save Reading ──────────────────────────────────────────────────────
+async function saveReading(){
+  const temp  = parseFloat(document.getElementById('i-temp').value);
+  const moist = parseFloat(document.getElementById('i-moist').value);
+  const loc   = document.getElementById('i-loc').value;
+  // Only temp + moisture required (active Arduino sensors)
+  if(isNaN(temp)||isNaN(moist)) return toast('⚠️ Fill Temperature and Moisture (active sensors)');
+  try{
+    const d=await fetch(`${API}/api/readings`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        user_id:user.id, temperature:temp, moisture:moist,
+        // ph, nitrogen, phosphorus, potassium → omitted until sensors added
+        source:'manual', location_note:loc||'Manual entry'
+      })
+    }).then(r=>r.json());
+    toast(d.demo?'✅ Demo saved (MySQL not connected)':
+      `✅ Saved — ${d.matched_crops} crop(s) matched · Score: ${d.score}/100`);
+    ['i-temp','i-moist','i-loc'].forEach(id=>document.getElementById(id).value='');
+    loadDashboard();
+  }catch(e){ toast('❌ Save failed'); }
+}
+
+function simReading(){
+  // Only simulate active Arduino sensors
+  document.getElementById('i-temp').value  = (18+Math.random()*17).toFixed(1);
+  document.getElementById('i-moist').value = (25+Math.random()*55).toFixed(0);
+  document.getElementById('i-loc').value   = 'Simulated Arduino read';
+  toast('🎲 Arduino sensor values simulated (Temp + Moisture)');
+}
+
+// ── Recommendations ───────────────────────────────────────────────────
+async function getRec(){
+  const temp =parseFloat(document.getElementById('rc-temp').value);
+  const ph   =parseFloat(document.getElementById('rc-ph').value);
+  const moist=parseFloat(document.getElementById('rc-moist').value);
+  const state=document.getElementById('rc-state').value;
+  if(isNaN(temp)||isNaN(ph)||isNaN(moist)||!state) return toast('⚠️ Fill all fields');
+  const d=await fetch(`${API}/api/recommend`,{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ph,moisture:moist,temperature:temp,state})
+  }).then(r=>r.json());
+  document.getElementById('rec-empty').style.display='none';
+  // Weather
+  if(d.weather&&d.weather.avg_temp){
+    setV('rw-t',d.weather.avg_temp); setV('rw-h',d.weather.humidity+'%');
+    setV('rw-r',d.weather.annual_rain); setV('rw-s',d.weather.season);
+    document.getElementById('rec-weather').style.display='block';
+  }
+  // Sensor matched
+  const ss=document.getElementById('sensor-sec');
+  if(d.sensor_crops&&d.sensor_crops.length){
+    ss.style.display='block'; renderCrops(d.sensor_crops,'rc-sensor');
+  } else ss.style.display='none';
+  // State crops
+  const sc=document.getElementById('state-sec');
+  if(d.state_crops&&d.state_crops.length){
+    sc.style.display='block'; renderCropsState(d.state_crops,'rc-state-crops');
+  } else sc.style.display='none';
+}
+
+// ── State Explorer ────────────────────────────────────────────────────
+async function loadState(){
+  const state=document.getElementById('stDrop').value;
+  if(!state) return toast('⚠️ Select a state first');
+  const d=await fetch(`${API}/api/state-crops/${encodeURIComponent(state)}`).then(r=>r.json());
+  const w=d.weather||{};
+  if(w.avg_temp){
+    setV('sw-t',w.avg_temp); setV('sw-h',w.humidity+'%');
+    setV('sw-r',w.annual_rain); setV('sw-s',w.season);
+    document.getElementById('st-weather').style.display='block';
+  }
+  renderCropsState(d.crops||[],'st-crops');
+}
+
+// ── Render ────────────────────────────────────────────────────────────
+function renderCrops(crops, cid){
+  const el=document.getElementById(cid);
+  if(!crops||!crops.length){
+    el.innerHTML='<div class="empty"><div class="empty-ic">🔍</div><h3>No crops matched</h3><p>Try different conditions</p></div>';
+    return;
+  }
+  el.innerHTML=crops.map(c=>`
+    <div class="crop">
+      <span class="crop-em">${c.emoji||'🌾'}</span>
+      <div class="crop-nm">${c.name||c.crop_name}</div>
+      ${c.local_name?`<div class="crop-lo">${c.local_name}</div>`:''}
+      <div class="crop-se">${c.season||'Seasonal'} · ${c.category||''}</div>
+      <div class="crop-de">${c.description||''}</div>
+      <div class="crop-tags">
+        <span class="ctag">🌡️ ${c.min_temp}–${c.max_temp}°C</span>
+        <span class="ctag">⚗️ pH ${c.min_ph}–${c.max_ph}</span>
+        <span class="ctag">💧 ${c.min_moisture}–${c.max_moisture}%</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderCropsState(crops, cid){
+  const el=document.getElementById(cid);
+  if(!crops||!crops.length){
+    el.innerHTML='<div class="empty"><div class="empty-ic">🔍</div><h3>No crops found</h3></div>';
+    return;
+  }
+  el.innerHTML=crops.map(c=>{
+    const sb=c.suitability==='high'?'high-b':c.suitability==='medium'?'med-b':'low-b';
+    const sl=c.suitability==='high'?'High Suitability':c.suitability==='medium'?'Medium':'Low';
+    return `<div class="crop">
+      <span class="crop-em">${c.emoji||'🌾'}</span>
+      <div class="crop-nm">${c.name}</div>
+      ${c.local_name?`<div class="crop-lo">${c.local_name}</div>`:''}
+      <div class="crop-se">${c.season||'Seasonal'} · ${c.category||''}</div>
+      <div class="crop-de">${c.description||''}</div>
+      <div class="crop-tags">
+        <span class="ctag">🌡️ ${c.min_temp}–${c.max_temp}°C</span>
+        <span class="ctag">⚗️ pH ${c.min_ph}–${c.max_ph}</span>
+        <span class="ctag">💧 ${c.min_moisture}–${c.max_moisture}%</span>
+        <span class="${sb}">${sl}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3200);
+}
+function logout(){ localStorage.removeItem('ssUser'); location.href='/'; }
+
+// ── AI Soil Analysis ──────────────────────────────────────────────────
+const AI_SOIL_CROPS = {
+  Alluvial:['Rice','Wheat','Sugarcane','Maize','Potato','Jute','Mustard'],
+  Black:['Cotton','Soybean','Jowar','Sunflower','Gram','Onion','Grape'],
+  Clay:['Rice','Wheat','Gram','Sugarcane','Banana'],
+  Laterite:['Tea','Coffee','Rubber','Pepper','Cardamom','Coconut'],
+  Red:['Groundnut','Ragi','Tobacco','Chilli','Tomato','Turmeric','Banana'],
+  Sandy:['Bajra','Groundnut','Cumin','Coconut','Gram']
+};
+let aiSoil = null, aiLast = null;
+const aiEsc = s => String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const aiEl = id => document.getElementById(id);
+
+function aiPreview(inp){
+  const f = inp.files[0], im = aiEl('ai-prev');
+  if(f){ im.src = URL.createObjectURL(f); im.style.display = 'block'; }
+}
+
+async function aiLoadSensor(quiet){
+  try{
+    const d = await fetch(`${API}/api/dashboard/${user.id}`).then(r=>r.json());
+    if(!d.latest){ if(quiet!==true) toast('⚠️ No Arduino reading yet — start arduino_reader.py or type the values'); return; }
+    aiEl('ai-temp').value  = d.latest.temperature;
+    aiEl('ai-moist').value = d.latest.moisture;
+    if(d.latest.ph) aiEl('ai-ph').value = d.latest.ph;
+    aiEl('ai-src').textContent = `🔌 Latest Arduino reading: ${d.latest.temperature} °C · ${d.latest.moisture} % · ${new Date(d.latest.recorded_at).toLocaleString('en-IN')}`;
+    if(quiet!==true) toast('✅ Latest Arduino reading loaded');
+  }catch(e){ if(quiet!==true) toast('❌ Could not load the reading'); }
+}
+
+function aiOnOpen(){
+  const a = aiEl('ai-area');
+  if(!a.dataset.set){
+    a.value = (user.area_acres && Number(user.area_acres) > 0) ? user.area_acres : 1;
+    a.dataset.set = '1';
+  }
+  aiLoadSensor(true);
+}
+
+function aiSoilHtml(d){
+  let h = `<div class="cc-hd">🌍 Soil Type Prediction <span class="cc-sub">${d.method==='mobilenetv2'?'ML model (MobileNetV2)':'Demo estimate'}</span></div>`;
+  h += `<span class="ai-badge">${aiEsc(d.soil_type)} soil · ${d.confidence}% confidence</span>`;
+  if(d.info && d.info.note)
+    h += `<p style="margin:12px 0 4px;font-size:13px"><strong>Typical pH:</strong> ${aiEsc(d.info.ph_range)} &nbsp; <strong>Texture:</strong> ${aiEsc(d.info.texture)}</p>
+          <p style="margin:0;font-size:13px;color:var(--muted)">${aiEsc(d.info.note)}</p>`;
+  h += '<div style="margin-top:14px;max-width:520px">';
+  (d.top3||[]).forEach(t => h += `<div style="font-size:12.5px">${aiEsc(t.soil_type)} — ${t.probability}%</div><div class="ai-bar"><div style="width:${t.probability}%"></div></div>`);
+  h += '</div>';
+  if(d.method==='color-heuristic')
+    h += '<div class="ai-warn">Demo mode: the trained model was not found, so this is a rough colour-based estimate. Train the model (train_soil_model.py) for real predictions.</div>';
+  else if(d.low_confidence)
+    h += '<div class="ai-warn">Low confidence — retake the photo in daylight, closer to the soil, without shadows.</div>';
+  return h;
+}
+
+function aiPlanHtml(p){
+  if(!p) return '<div class="ai-note">No fertilizer data for this crop.</div>';
+  let h = `<div class="crop-tags" style="margin-top:0"><span class="ctag">🌿 N ${p.nutrients_kg.N} kg</span><span class="ctag">🧪 P₂O₅ ${p.nutrients_kg.P2O5} kg</span><span class="ctag">⚡ K₂O ${p.nutrients_kg.K2O} kg</span></div>`;
+  h += '<div class="ai-tblh">Fertilizer type &amp; amount</div><table><thead><tr><th>Fertilizer</th><th>Total (kg)</th><th>Per acre (kg)</th></tr></thead><tbody>';
+  p.fertilizers.forEach(f => h += `<tr><td style="font-weight:500">${aiEsc(f.name)}</td><td><strong>${f.quantity_kg}</strong></td><td>${f.per_acre_kg}</td></tr>`);
+  p.amendments.forEach(a => h += `<tr><td style="font-weight:500">${aiEsc(a.name)}</td><td><strong>${a.quantity_kg}</strong></td><td>—</td></tr>`);
+  h += '</tbody></table><div class="ai-tblh">When to apply</div><table><thead><tr><th>Stage</th><th>Urea (kg)</th><th>DAP (kg)</th><th>MOP (kg)</th></tr></thead><tbody>';
+  p.schedule.forEach(x => h += `<tr><td>${aiEsc(x.stage)}</td><td>${x.urea_kg}</td><td>${x.dap_kg}</td><td>${x.mop_kg}</td></tr>`);
+  h += '</tbody></table>';
+  p.amendments.forEach(a => h += `<div class="ai-note">• ${aiEsc(a.name)}: ${aiEsc(a.reason)}</div>`);
+  p.notes.forEach(n => h += `<div class="ai-note">• ${aiEsc(n)}</div>`);
+  return h;
+}
+
+async function aiAnalyse(){
+  const temp  = parseFloat(aiEl('ai-temp').value);
+  const moist = parseFloat(aiEl('ai-moist').value);
+  const file  = aiEl('ai-file').files[0];
+  const manual = aiEl('ai-soiltype').value;
+  if(isNaN(temp)||isNaN(moist)) return toast('⚠️ Temperature and moisture are needed — load the Arduino reading or type them');
+  if(!file && !manual) return toast('⚠️ Upload a soil photo or choose a soil type');
+
+  const btn = aiEl('ai-go'); btn.disabled = true; btn.textContent = '⏳ Analysing…';
+  try{
+    // 1) soil photo → soil type
+    aiSoil = null;
+    if(file){
+      const fd = new FormData(); fd.append('image', file); fd.append('user_id', user.id);
+      const r = await fetch(`${API}/api/predict-soil`, {method:'POST', body:fd}).then(r=>r.json());
+      if(!r.success) return toast('❌ ' + (r.error || 'Photo analysis failed'));
+      aiSoil = r;
+    }
+    const predictedSoil = aiSoil
+  ? aiSoil.soil_type.replace(/_Soil$/, '')
+  : '';
+
+const soil = manual || predictedSoil;
+
+    // 2) readings + soil → crops + fertilizer plans
+    const body = {temperature:temp, moisture:moist, ph:aiEl('ai-ph').value||null,
+                  area_acres:aiEl('ai-area').value||1, soil_type:soil, state:user.state||''};
+    const d = await fetch(`${API}/api/recommend`, {method:'POST', headers:{'Content-Type':'application/json'},
+                                                   body:JSON.stringify(body)}).then(r=>r.json());
+    const list = AI_SOIL_CROPS[soil] || [];
+    const crops = (d.sensor_crops||[]).slice(0,6).map(c=>({
+      name:c.name, season:c.season, category:c.category, emoji:c.emoji, soil_match:list.includes(c.name),
+      fertilizer:(d.fertilizer_plans||[]).find(p=>p.crop===c.name)||null}));
+    crops.sort((a,b)=>(b.soil_match?1:0)-(a.soil_match?1:0));
+    aiLast = {body, d, crops, soil};
+
+    // 3) render
+    const sc = d.score, scl = d.score_label || '';
+    aiEl('ai-summary').innerHTML = `<div class="g4">
+      <div class="mc mc-t"><div class="mc-ico">🌡️</div><div class="mc-lbl">Temperature</div><div class="mc-val">${temp}<span class="mc-unit"> °C</span></div></div>
+      <div class="mc mc-m"><div class="mc-ico">💧</div><div class="mc-lbl">Moisture</div><div class="mc-val">${moist}<span class="mc-unit"> %</span></div></div>
+      <div class="mc mc-p"><div class="mc-ico">🌍</div><div class="mc-lbl">Soil Type</div><div class="mc-val" style="font-size:26px">${aiEsc(soil)}</div></div>
+      <div class="mc mc-s"><div class="mc-ico">🏆</div><div class="mc-lbl">Health Score</div><div class="mc-val">${sc}<span class="mc-unit">/100</span></div><div class="mc-badge ${sc>=80?'bg-good':sc>=40?'bg-warn':'bg-bad'}">${aiEsc(scl)}</div></div>
+    </div>`;
+    aiEl('ai-soil-out').innerHTML = aiSoil ? aiSoilHtml(aiSoil)
+      : `<div class="cc-hd">🌍 Soil Type</div><span class="ai-badge">${aiEsc(soil)} soil (selected manually)</span>`;
+    aiEl('ai-crops').innerHTML = crops.length ? crops.map(c=>`
+      <div class="tw ai-crop">
+        <div class="ai-crop-hd">
+          <div class="ai-crop-nm">${aiEsc(c.emoji||'🌾')} ${aiEsc(c.name)}<small>${aiEsc(c.season||'')}${c.category?' · '+aiEsc(c.category):''}</small></div>
+          ${c.soil_match?`<span class="high-b">✓ Suits ${aiEsc(soil)} soil</span>`:''}
+        </div>
+        ${aiPlanHtml(c.fertilizer)}
+      </div>`).join('')
+      : '<div class="empty"><div class="empty-ic">🔍</div><h3>No crops matched</h3><p>Try different conditions</p></div>';
+    aiEl('ai-out').style.display = 'block';
+    aiEl('ai-out').scrollIntoView({behavior:'smooth', block:'start'});
+    toast('✅ Analysis complete — crops & fertilizer plan ready');
+  }catch(e){ toast('❌ Could not reach the server'); }
+  finally{ btn.disabled = false; btn.textContent = '🤖 Analyse & Recommend'; }
+}
+
+async function aiDownload(){
+  if(!aiLast) return;
+  const btn = aiEl('ai-pdf'); btn.disabled = true; btn.textContent = '⏳ Preparing PDF…';
+  const b = aiLast.body, d = aiLast.d;
+  const payload = {
+    inputs:{temperature:b.temperature, moisture:b.moisture, ph:b.ph, area_acres:b.area_acres, soil_type:aiLast.soil},
+    soil:aiSoil, score:d.score, score_label:d.score_label, crops:aiLast.crops
+  };
+  try{
+    const r = await fetch(`${API}/api/report`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    if(!r.ok){ const e = await r.json().catch(()=>({})); throw new Error(e.error || 'Failed to build the report'); }
+    const blob = await r.blob(), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'SoilSense_Report.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('⬇ Report downloaded');
+  }catch(e){ toast('❌ ' + e.message); }
+  finally{ btn.disabled = false; btn.textContent = '⬇ Download Report (PDF)'; }
+}
+</script>
+</body>
+</html>

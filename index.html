@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoilSense — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g1:#0D1B07;--g2:#1A3309;--g3:#285218;
+  --lime:#72B836;--gold:#C89A2E;--clay:#8B4513;
+  --fog:#EEF4E2;--sand:#F5EDD5;--white:#FAFEF4;
+  --text:#152007;--muted:#6E7F58;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;background:var(--g1);overflow:hidden;}
+
+/* LEFT */
+.left{
+  flex:1;display:flex;flex-direction:column;justify-content:center;
+  padding:64px 60px;position:relative;overflow:hidden;
+  background:linear-gradient(155deg,var(--g1) 0%,var(--g2) 55%,var(--g3) 100%);
+}
+/* decorative SVG rings */
+.rings{position:absolute;top:-80px;right:-80px;opacity:.15;pointer-events:none;}
+.rings2{position:absolute;bottom:-60px;left:-40px;opacity:.1;pointer-events:none;}
+.brand{display:flex;align-items:center;gap:13px;margin-bottom:68px;position:relative;z-index:2;}
+.brand-icon{
+  width:46px;height:46px;border-radius:50% 10% 50% 10%;
+  background:linear-gradient(135deg,var(--lime),#3d7a12);
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;box-shadow:0 4px 14px rgba(114,184,54,.4);
+}
+.brand-name{font-family:'Fraunces',serif;font-size:25px;color:var(--white);}
+.brand-name b{color:var(--lime);}
+.hero{position:relative;z-index:2;}
+.hero h1{
+  font-family:'Fraunces',serif;font-size:clamp(36px,4vw,58px);
+  color:var(--white);line-height:1.12;margin-bottom:20px;
+}
+.hero h1 em{color:var(--gold);font-style:italic;}
+.hero p{font-size:16.5px;color:rgba(255,255,255,.55);line-height:1.8;max-width:420px;margin-bottom:48px;}
+.chips{display:flex;flex-wrap:wrap;gap:9px;}
+.chip{
+  padding:7px 16px;border-radius:100px;font-size:12.5px;
+  border:1px solid rgba(114,184,54,.28);color:rgba(255,255,255,.65);
+  background:rgba(114,184,54,.07);display:flex;align-items:center;gap:6px;
+}
+/* soil layers deco */
+.soil-deco{
+  position:absolute;bottom:0;left:0;right:0;height:90px;
+  background:linear-gradient(to top,rgba(107,66,38,.35),transparent);
+  pointer-events:none;
+}
+/* floating particles */
+@keyframes risep{0%{transform:translateY(0);opacity:0;}15%{opacity:.5;}85%{opacity:.2;}100%{transform:translateY(-90vh);opacity:0;}}
+.fp{position:absolute;border-radius:50%;animation:risep linear infinite;pointer-events:none;}
+
+/* RIGHT */
+.right{
+  width:468px;background:var(--white);
+  display:flex;flex-direction:column;justify-content:center;
+  padding:52px 46px;overflow-y:auto;
+}
+.rhead{margin-bottom:34px;}
+.rhead h2{font-family:'Fraunces',serif;font-size:29px;color:var(--text);margin-bottom:5px;}
+.rhead p{font-size:14px;color:var(--muted);}
+.tabs{display:flex;background:var(--fog);border-radius:11px;padding:4px;margin-bottom:26px;gap:3px;}
+.tab{
+  flex:1;padding:9px;border:none;background:none;border-radius:8px;
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
+  cursor:pointer;color:var(--muted);transition:all .2s;
+}
+.tab.on{background:var(--g2);color:white;box-shadow:0 2px 10px rgba(26,51,9,.3);}
+.tab.admin-tab.on{background:linear-gradient(135deg,#7D6608,#C89A2E);box-shadow:0 2px 10px rgba(200,154,46,.4);}
+.admin-badge{
+  display:inline-block;background:#FEF9E7;color:#7D6608;
+  border:1px solid #F9E79F;font-size:10px;font-weight:700;
+  padding:1px 6px;border-radius:4px;margin-left:4px;text-transform:uppercase;letter-spacing:.5px;
+}
+.form{display:none;} .form.on{display:block;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+.fg{margin-bottom:16px;}
+label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;
+      letter-spacing:.6px;color:var(--g2);margin-bottom:6px;}
+input,select{
+  width:100%;padding:11px 14px;border:2px solid #D8E8C0;border-radius:9px;
+  font-family:'DM Sans',sans-serif;font-size:14.5px;color:var(--text);
+  background:white;outline:none;transition:all .2s;
+}
+input:focus,select:focus{border-color:var(--lime);box-shadow:0 0 0 3px rgba(114,184,54,.14);}
+.btn{width:100%;padding:12px;border:none;border-radius:10px;
+     font-family:'DM Sans',sans-serif;font-size:14.5px;font-weight:600;cursor:pointer;transition:all .2s;}
+.btn-primary{background:var(--g2);color:white;margin-top:4px;}
+.btn-primary:hover{background:var(--g3);transform:translateY(-1px);box-shadow:0 5px 16px rgba(26,51,9,.3);}
+.btn-demo{background:var(--sand);color:var(--clay);border:1px solid #C8A96A;margin-top:9px;}
+.btn-demo:hover{background:#EDE0C0;}
+.alert{padding:10px 13px;border-radius:8px;font-size:13px;margin-bottom:13px;display:none;}
+.alert.err{background:#FFF0F0;color:#B03A2E;border:1px solid #F5B7B1;}
+.alert.ok {background:#F0FFF4;color:#1A6B3A;border:1px solid #A9DFBF;}
+.or{text-align:center;color:#B8C8A0;font-size:12.5px;margin:12px 0;position:relative;}
+.or::before,.or::after{content:'';position:absolute;top:50%;height:1px;width:calc(50% - 20px);background:#D8E8C0;}
+.or::before{left:0;} .or::after{right:0;}
+@media(max-width:840px){.left{display:none;}.right{width:100%;}}
+</style>
+</head>
+<body>
+
+<!-- LEFT -->
+<div class="left" id="leftPanel">
+  <svg class="rings" width="500" height="500" viewBox="0 0 500 500" fill="none">
+    <circle cx="250" cy="250" r="240" stroke="#72B836" stroke-width="1"/>
+    <circle cx="250" cy="250" r="190" stroke="#72B836" stroke-width="1"/>
+    <circle cx="250" cy="250" r="140" stroke="#C89A2E" stroke-width="1"/>
+    <circle cx="250" cy="250" r="90"  stroke="#C89A2E" stroke-width="1"/>
+  </svg>
+  <svg class="rings2" width="300" height="300" viewBox="0 0 300 300" fill="none">
+    <circle cx="150" cy="150" r="145" stroke="#72B836" stroke-width="1"/>
+    <circle cx="150" cy="150" r="100" stroke="#72B836" stroke-width="1"/>
+    <circle cx="150" cy="150" r="55"  stroke="#C89A2E" stroke-width="1"/>
+  </svg>
+  <div class="soil-deco"></div>
+
+  <div class="brand">
+    <div class="brand-icon">🌱</div>
+    <div class="brand-name">Soil<b>Sense</b></div>
+  </div>
+  <div class="hero">
+    <h1>Grow smarter<br>with <em>intelligent</em><br>soil insights</h1>
+    <p>Real-time sensor monitoring of temperature, pH and moisture — with AI-powered crop recommendations built for India's diverse soil zones.</p>
+    <div class="chips">
+      <div class="chip">🌡️ Temperature</div>
+      <div class="chip">⚗️ pH Monitor</div>
+      <div class="chip">💧 Moisture</div>
+      <div class="chip">🗺️ 15 States</div>
+      <div class="chip">🌾 30 Crops</div>
+      <div class="chip">📊 Health Score</div>
+    </div>
+  </div>
+</div>
+
+<!-- RIGHT -->
+<div class="right">
+  <div class="rhead">
+    <h2 id="rhead-title">Welcome back 🌿</h2>
+    <p id="rhead-sub">Sign in to your SoilSense dashboard</p>
+  </div>
+
+  <!-- 3 TABS: Farmer | Admin | Register -->
+  <div class="tabs">
+    <button class="tab on"        onclick="switchTab('login')">🌾 Farmer</button>
+    <button class="tab admin-tab" onclick="switchTab('admin')">⚙️ Admin</button>
+    <button class="tab"           onclick="switchTab('reg')">+ Register</button>
+  </div>
+
+  <div class="alert" id="alert"></div>
+
+  <!-- FARMER LOGIN -->
+  <div class="form on" id="f-login">
+    <div style="background:var(--fog);border-radius:9px;padding:10px 14px;margin-bottom:16px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px;">
+      <span>🌱</span> Sign in as a <strong>Farmer</strong> to access your soil monitoring dashboard
+    </div>
+    <div class="fg"><label>Email or Username</label><input id="l-id" type="text" placeholder="you@example.com or username"></div>
+    <div class="fg"><label>Password</label><input id="l-pw" type="password" placeholder="••••••••"></div>
+    <button class="btn btn-primary" onclick="doLogin('user')">Sign In as Farmer →</button>
+    <div class="or">or try without setup</div>
+    <button class="btn btn-demo" onclick="demoLogin()">🌾 Demo Login</button>
+  </div>
+
+  <!-- ADMIN LOGIN -->
+  <div class="form" id="f-admin">
+    <div style="background:#FEF9E7;border:1px solid #F9E79F;border-radius:9px;padding:10px 14px;margin-bottom:16px;font-size:12.5px;color:#7D6608;display:flex;align-items:center;gap:8px;">
+      <span>⚙️</span> Admin access only. Your account must have <strong>admin role</strong> assigned in the database.
+    </div>
+    <div class="fg"><label>Admin Email or Username</label><input id="a-id" type="text" placeholder="admin@example.com"></div>
+    <div class="fg"><label>Password</label><input id="a-pw" type="password" placeholder="••••••••"></div>
+    <button class="btn" style="background:linear-gradient(135deg,#7D6608,#C89A2E);color:white;width:100%;margin-top:4px;padding:12px;border-radius:10px;font-family:DM Sans,sans-serif;font-size:14.5px;font-weight:600;cursor:pointer;" onclick="doLogin('admin')">Sign In as Admin →</button>
+  </div>
+
+  <!-- REGISTER -->
+  <div class="form" id="f-reg">
+    <div class="row2">
+      <div class="fg"><label>Username *</label><input id="r-user" placeholder="ravi_farmer"></div>
+      <div class="fg"><label>Full Name</label><input id="r-name" placeholder="Ravi Kumar"></div>
+    </div>
+    <div class="fg"><label>Email *</label><input id="r-email" type="email" placeholder="you@example.com"></div>
+    <div class="row2">
+      <div class="fg">
+        <label>State *</label>
+        <select id="r-state"><option value="">Select state</option></select>
+      </div>
+      <div class="fg"><label>District</label><input id="r-dist" placeholder="Your district"></div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>Farm Name</label><input id="r-farm" placeholder="Green Acres"></div>
+      <div class="fg"><label>Area (acres)</label><input id="r-area" type="number" placeholder="e.g. 5" min="0"></div>
+    </div>
+    <div class="fg"><label>Password * (min 6 chars)</label><input id="r-pw" type="password" placeholder="••••••••"></div>
+    <button class="btn btn-primary" onclick="doRegister()">Create Account →</button>
+  </div>
+</div>
+
+<script>
+const API = '';
+
+const HEADS = {
+  login: {title:'Welcome back 🌿',  sub:'Sign in as a Farmer'},
+  admin: {title:'Admin Access ⚙️',  sub:'Restricted to admin accounts only'},
+  reg:   {title:'Create Account 🌱',sub:'Register your farm on SoilSense'}
+};
+
+function switchTab(t){
+  // Tab buttons
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    el.classList.toggle('on',(i===0&&t==='login')||(i===1&&t==='admin')||(i===2&&t==='reg'));
+  });
+  // Forms
+  document.getElementById('f-login').classList.toggle('on', t==='login');
+  document.getElementById('f-admin').classList.toggle('on', t==='admin');
+  document.getElementById('f-reg').classList.toggle('on',   t==='reg');
+  // Header text
+  document.getElementById('rhead-title').textContent = HEADS[t].title;
+  document.getElementById('rhead-sub').textContent   = HEADS[t].sub;
+  alert_hide();
+}
+
+function alert_show(msg, type){
+  const el=document.getElementById('alert');
+  el.textContent=msg; el.className='alert '+type; el.style.display='block';
+}
+function alert_hide(){ document.getElementById('alert').style.display='none'; }
+
+async function doLogin(mode){
+  // Pick inputs based on which tab is active
+  const emailField = mode==='admin' ? 'a-id' : 'l-id';
+  const pwField    = mode==='admin' ? 'a-pw' : 'l-pw';
+  const email      = document.getElementById(emailField).value.trim();
+  const password   = document.getElementById(pwField).value;
+  if(!email||!password) return alert_show('Please fill all fields','err');
+  try{
+    const res = await fetch(`${API}/api/login`,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({email, password})
+    });
+    const d = await res.json();
+    if(d.success){
+      const user = d.user;
+      // Admin tab — verify role
+      if(mode==='admin'){
+        if(user.role !== 'admin'){
+          return alert_show('Access denied — this account does not have admin privileges','err');
+        }
+        localStorage.setItem('ssUser', JSON.stringify(user));
+        window.location.href = '/admin';          // → Admin dashboard
+      } else {
+        localStorage.setItem('ssUser', JSON.stringify(user));
+        window.location.href = '/dashboard';      // → Farmer dashboard
+      }
+    } else {
+      alert_show(d.error||'Login failed','err');
+    }
+  }catch(e){ alert_show('Cannot reach server — is Flask running?','err'); }
+}
+
+function demoLogin(){
+  document.getElementById('l-id').value = 'demo@soilsense.in';
+  document.getElementById('l-pw').value = 'demo123';
+  doLogin('user');
+}
+
+async function doRegister(){
+  const username  = document.getElementById('r-user').value.trim();
+  const full_name = document.getElementById('r-name').value.trim();
+  const email     = document.getElementById('r-email').value.trim();
+  const password  = document.getElementById('r-pw').value;
+  const state     = document.getElementById('r-state').value;
+  const district  = document.getElementById('r-dist').value.trim();
+  const farm_name = document.getElementById('r-farm').value.trim();
+  const area_acres= document.getElementById('r-area').value;
+  if(!username||!email||!password||!state) return alert_show('Fill all required (*) fields','err');
+  if(password.length<6) return alert_show('Password must be at least 6 characters','err');
+  try{
+    const res = await fetch(`${API}/api/register`,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username,full_name,email,password,state,district,farm_name,area_acres})
+    });
+    const d = await res.json();
+    if(d.success){
+      alert_show('Account created! Signing you in…','ok');
+      localStorage.setItem('ssUser', JSON.stringify(d.user));
+      setTimeout(()=>window.location.href='/dashboard', 900);
+    } else alert_show(d.error||'Registration failed','err');
+  }catch(e){ alert_show('Server error','err'); }
+}
+
+async function loadStates(){
+  try{
+    const d = await fetch(`${API}/api/states`).then(r=>r.json());
+    const sel = document.getElementById('r-state');
+    d.states.forEach(s=>{
+      const o=document.createElement('option'); o.value=s; o.textContent=s; sel.appendChild(o);
+    });
+  }catch(e){}
+}
+
+// floating particles
+(()=>{
+  const panel = document.getElementById('leftPanel');
+  const cols  = ['#72B836','#3d7a12','#C89A2E','#8B4513'];
+  for(let i=0;i<16;i++){
+    const p=document.createElement('div'); p.className='fp';
+    const sz=3+Math.random()*8;
+    p.style.cssText=`width:${sz}px;height:${sz}px;background:${cols[~~(Math.random()*4)]};`
+      +`left:${Math.random()*100}%;bottom:-10px;`
+      +`animation-duration:${9+Math.random()*14}s;animation-delay:${Math.random()*12}s;`;
+    panel.appendChild(p);
+  }
+})();
+
+document.addEventListener('keydown', e=>{
+  if(e.key!=='Enter') return;
+  if(document.getElementById('f-login').classList.contains('on')) doLogin('user');
+  else if(document.getElementById('f-admin').classList.contains('on')) doLogin('admin');
+  else doRegister();
+});
+loadStates();
+</script>
+</body>
+</html>

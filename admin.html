@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoilSense — Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --g1:#0D1B07;--g2:#1A3309;--g3:#285218;
+  --lime:#72B836;--gold:#C89A2E;--red:#C0392B;
+  --fog:#EEF4E2;--white:#FAFEF4;--text:#152007;--muted:#6E7F58;
+  --border:#D5E8B8;--sb:255px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:#ECF3E0;color:var(--text);display:flex;min-height:100vh;}
+
+/* SIDEBAR */
+.sb{width:var(--sb);background:var(--g1);min-height:100vh;position:fixed;top:0;left:0;display:flex;flex-direction:column;z-index:100;}
+.sb-logo{padding:22px 20px 16px;border-bottom:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:10px;}
+.sb-icon{width:36px;height:36px;border-radius:50% 10% 50% 10%;background:linear-gradient(135deg,var(--lime),#3d7a12);display:flex;align-items:center;justify-content:center;font-size:16px;}
+.sb-brand{font-family:'Fraunces',serif;font-size:18px;color:var(--white);}
+.sb-brand b{color:var(--lime);}
+.sb-admin{padding:12px 20px;background:rgba(200,154,46,.15);border-bottom:1px solid rgba(255,255,255,.07);}
+.sb-admin span{font-size:11px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.sb-admin div{font-size:13px;color:rgba(255,255,255,.7);margin-top:2px;}
+.nav{flex:1;padding:10px 0;}
+.nsec{padding:12px 20px 4px;font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:rgba(255,255,255,.2);}
+.ni{display:flex;align-items:center;gap:10px;padding:10px 20px;color:rgba(255,255,255,.42);cursor:pointer;font-size:13px;font-weight:500;border-left:3px solid transparent;transition:all .18s;}
+.ni:hover{color:rgba(255,255,255,.8);background:rgba(255,255,255,.04);}
+.ni.on{color:var(--lime);border-left-color:var(--lime);background:rgba(114,184,54,.07);}
+.ni span{font-size:15px;width:18px;text-align:center;}
+.sb-foot{padding:14px 20px;border-top:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:8px;}
+.btn-user{width:100%;padding:8px;background:rgba(114,184,54,.15);border:1px solid rgba(114,184,54,.3);color:#A8D97A;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;transition:all .2s;}
+.btn-user:hover{background:rgba(114,184,54,.25);}
+.btn-out{width:100%;padding:8px;background:rgba(192,57,43,.12);border:1px solid rgba(192,57,43,.26);color:#E59A9A;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;}
+
+/* MAIN */
+.main{margin-left:var(--sb);flex:1;display:flex;flex-direction:column;}
+.topbar{background:white;height:60px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;}
+.tb-title{font-family:'Fraunces',serif;font-size:18px;color:var(--text);}
+.tb-r{display:flex;align-items:center;gap:12px;}
+.admin-tag{background:#FFF8E6;border:1px solid #F0C050;color:#856404;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;}
+.clk{font-size:12px;color:var(--muted);}
+.content{padding:24px 28px;flex:1;}
+.sec{display:none;}.sec.on{display:block;}
+.stitle{font-family:'Fraunces',serif;font-size:18px;color:var(--text);margin-bottom:18px;}
+
+/* STAT CARDS */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px;}
+.sc{background:white;border-radius:13px;padding:18px 20px;border:1px solid var(--border);position:relative;overflow:hidden;transition:transform .2s;}
+.sc:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(21,32,7,.1);}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.sc-g::before{background:linear-gradient(90deg,var(--lime),#3d7a12);}
+.sc-b::before{background:linear-gradient(90deg,#2980B9,#85C1E9);}
+.sc-o::before{background:linear-gradient(90deg,var(--gold),#F0C050);}
+.sc-r::before{background:linear-gradient(90deg,var(--red),#E74C3C);}
+.sc-p::before{background:linear-gradient(90deg,#8E44AD,#BB8FCE);}
+.sc-t::before{background:linear-gradient(90deg,#1ABC9C,#76D7C4);}
+.sc-lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:600;margin-bottom:7px;}
+.sc-val{font-family:'Fraunces',serif;font-size:32px;font-weight:700;color:var(--text);line-height:1;}
+.sc-sub{font-size:11.5px;color:var(--muted);margin-top:5px;}
+.sc-ico{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:28px;opacity:.12;}
+
+/* CARDS */
+.card{background:white;border-radius:13px;padding:20px;border:1px solid var(--border);margin-bottom:18px;}
+.card-hd{font-size:14px;font-weight:600;color:var(--text);margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;}
+
+/* CHART */
+.cw{position:relative;height:220px;}
+.r2{display:grid;grid-template-columns:3fr 2fr;gap:18px;margin-bottom:18px;}
+
+/* TABLE */
+.tw{background:white;border-radius:13px;padding:18px;border:1px solid var(--border);margin-bottom:18px;overflow-x:auto;}
+table{width:100%;border-collapse:collapse;min-width:600px;}
+thead th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600;padding:8px 12px;text-align:left;border-bottom:2px solid var(--border);}
+tbody tr{transition:background .15s;}
+tbody tr:hover{background:var(--fog);}
+tbody td{padding:10px 12px;font-size:13px;border-bottom:1px solid #EEF4E2;}
+.tbg{display:inline-block;padding:2px 9px;border-radius:6px;font-size:11px;font-weight:600;}
+.bg-good{background:#F0FFF4;color:#1A6B3A;}
+.bg-warn{background:#FFFBEB;color:#B7770D;}
+.bg-bad{background:#FFF0F0;color:#B03A2E;}
+.bg-blue{background:#EBF5FB;color:#1A5276;}
+
+/* SEARCH BAR */
+.search-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.search-bar input,.search-bar select{padding:9px 14px;border:2px solid var(--border);border-radius:9px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);background:white;outline:none;transition:all .2s;}
+.search-bar input{flex:1;min-width:200px;}
+.search-bar input:focus,.search-bar select:focus{border-color:var(--lime);}
+.btn{padding:9px 18px;border:none;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;}
+.btn-g{background:var(--g2);color:white;}.btn-g:hover{background:var(--g3);}
+.btn-r{background:#FDEDEC;color:var(--red);border:1px solid #FADBD8;}.btn-r:hover{background:#FADBD8;}
+.btn-b{background:#EBF5FB;color:#1A5276;border:1px solid #AED6F1;}.btn-b:hover{background:#D6EAF8;}
+.btn-o{background:#FEF9E7;color:#7D6608;border:1px solid #F9E79F;}.btn-o:hover{background:#FCF3CF;}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:center;justify-content:center;}
+.overlay.on{display:flex;}
+.modal{background:white;border-radius:16px;padding:28px;width:500px;max-width:95vw;max-height:90vh;overflow-y:auto;position:relative;}
+.modal h3{font-family:'Fraunces',serif;font-size:20px;color:var(--text);margin-bottom:20px;}
+.modal-close{position:absolute;top:16px;right:18px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--muted);}
+.fg{margin-bottom:14px;}
+.fg label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--g2);margin-bottom:6px;}
+.fg input,.fg select{width:100%;padding:10px 13px;border:2px solid var(--border);border-radius:9px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);outline:none;transition:all .2s;}
+.fg input:focus,.fg select:focus{border-color:var(--lime);}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.alert{padding:9px 13px;border-radius:8px;font-size:13px;margin-bottom:12px;display:none;}
+.alert.err{background:#FFF0F0;color:#B03A2E;border:1px solid #FADBD8;}
+.alert.ok{background:#F0FFF4;color:#1A6B3A;border:1px solid #A9DFBF;}
+
+/* LOGS */
+.log-item{padding:10px 14px;border-bottom:1px solid #EEF4E2;display:flex;gap:12px;align-items:flex-start;font-size:13px;}
+.log-item:last-child{border-bottom:none;}
+.log-ico{font-size:16px;margin-top:1px;}
+.log-detail{flex:1;}
+.log-time{font-size:11px;color:var(--muted);margin-top:2px;}
+.log-action{font-weight:600;color:var(--text);}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--g2);color:white;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,.22);z-index:999;transform:translateY(60px);opacity:0;transition:all .3s;}
+.toast.show{transform:translateY(0);opacity:1;}
+.empty{text-align:center;padding:40px;color:var(--muted);font-size:14px;}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sb">
+  <div class="sb-logo">
+    <div class="sb-icon">🌱</div>
+    <div class="sb-brand">Soil<b>Sense</b></div>
+  </div>
+  <div class="sb-admin">
+    <span>⚙️ Admin Panel</span>
+    <div id="adminName">Loading...</div>
+  </div>
+  <nav class="nav">
+    <div class="nsec">Overview</div>
+    <div class="ni on" onclick="go('overview')"><span>📊</span> Dashboard</div>
+    <div class="nsec">Management</div>
+    <div class="ni" onclick="go('users')"><span>👥</span> User Management</div>
+    <div class="ni" onclick="go('data')"><span>🗄️</span> Soil Readings</div>
+    <div class="ni" onclick="go('crops')"><span>🌾</span> Crop Management</div>
+    <div class="nsec">Insights</div>
+    <div class="ni" onclick="go('analytics')"><span>📈</span> Analytics</div>
+    <div class="ni" onclick="go('logs')"><span>📋</span> Activity Logs</div>
+  </nav>
+  <div class="sb-foot">
+    <button class="btn-user" onclick="window.location.href='/dashboard'">🌿 User Dashboard</button>
+    <button class="btn-out"  onclick="logout()">🚪 Sign Out</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar">
+    <div class="tb-title" id="ptitle">Admin Dashboard</div>
+    <div class="tb-r">
+      <div class="admin-tag">⚙️ Admin Mode</div>
+      <div class="clk" id="clk">—</div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ══ OVERVIEW ══════════════════════════════════════════════════ -->
+    <div class="sec on" id="sec-overview">
+      <div class="g4">
+        <div class="sc sc-g"><div class="sc-ico">👥</div><div class="sc-lbl">Total Users</div><div class="sc-val" id="st-users">—</div><div class="sc-sub" id="st-users-new">— new this week</div></div>
+        <div class="sc sc-b"><div class="sc-ico">📡</div><div class="sc-lbl">Total Readings</div><div class="sc-val" id="st-reads">—</div><div class="sc-sub" id="st-reads-new">— this week</div></div>
+        <div class="sc sc-o"><div class="sc-ico">🌾</div><div class="sc-lbl">Crops in DB</div><div class="sc-val" id="st-crops">—</div><div class="sc-sub">in database</div></div>
+        <div class="sc sc-t"><div class="sc-ico">🏆</div><div class="sc-lbl">Avg Health Score</div><div class="sc-val" id="st-score">—</div><div class="sc-sub">across all readings</div></div>
+      </div>
+
+      <div class="r2">
+        <div class="card">
+          <div class="card-hd">📈 Monthly Readings <span style="font-size:12px;color:var(--muted);font-weight:400">Last 6 months</span></div>
+          <div class="cw"><canvas id="monthChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hd">🏥 Score Distribution</div>
+          <div class="cw"><canvas id="scoreChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="r2">
+        <div class="card">
+          <div class="card-hd">🌾 Top Recommended Crops</div>
+          <div class="cw"><canvas id="cropChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hd">🗺️ Users by State</div>
+          <div class="cw"><canvas id="stateChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">🕐 Recent Activity</div>
+        <div id="ov-logs"><div class="empty">No activity yet</div></div>
+      </div>
+    </div>
+
+    <!-- ══ USER MANAGEMENT ═══════════════════════════════════════════ -->
+    <div class="sec" id="sec-users">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+        <h2 class="stitle" style="margin:0">User Management</h2>
+        <button class="btn btn-g" onclick="openAddUser()">+ Add User</button>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="user-search" placeholder="Search by name, email, state…" oninput="searchUsers()">
+        <select id="user-role-filter" onchange="searchUsers()">
+          <option value="">All Roles</option>
+          <option value="admin">Admin</option>
+          <option value="user">User</option>
+        </select>
+      </div>
+      <div class="tw">
+        <table>
+          <thead><tr><th>#</th><th>Username</th><th>Full Name</th><th>Email</th><th>State</th><th>Role</th><th>Readings</th><th>Avg Score</th><th>Joined</th><th>Actions</th></tr></thead>
+          <tbody id="user-tbody"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ SOIL READINGS DATA ════════════════════════════════════════ -->
+    <div class="sec" id="sec-data">
+      <h2 class="stitle">All Soil Readings</h2>
+      <div class="search-bar">
+        <input type="text" id="data-search" placeholder="Search by user, location, state…" oninput="searchReadings()">
+        <select id="data-limit" onchange="loadReadings()">
+          <option value="50">Last 50</option>
+          <option value="100">Last 100</option>
+          <option value="200">Last 200</option>
+        </select>
+      </div>
+      <div class="tw">
+        <table>
+          <thead><tr><th>#</th><th>User</th><th>Temp °C</th><th>Moisture %</th><th>Score</th><th>Matched Crops</th><th>Location</th><th>Time</th><th>Action</th></tr></thead>
+          <tbody id="data-tbody"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ CROP MANAGEMENT ══════════════════════════════════════════ -->
+    <div class="sec" id="sec-crops">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+        <h2 class="stitle" style="margin:0">Crop Management</h2>
+        <button class="btn btn-g" onclick="openAddCrop()">+ Add Crop</button>
+      </div>
+      <div class="tw">
+        <table>
+          <thead><tr><th>#</th><th>Emoji</th><th>Name</th><th>Local Name</th><th>Category</th><th>Season</th><th>pH Range</th><th>Moisture %</th><th>Temp °C</th><th>Actions</th></tr></thead>
+          <tbody id="crop-tbody"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ ANALYTICS ════════════════════════════════════════════════ -->
+    <div class="sec" id="sec-analytics">
+      <h2 class="stitle">Analytics & Reports</h2>
+      <div class="g3">
+        <div class="sc sc-g"><div class="sc-lbl">Total Readings</div><div class="sc-val" id="an-reads">—</div></div>
+        <div class="sc sc-b"><div class="sc-lbl">Avg Health Score</div><div class="sc-val" id="an-score">—</div></div>
+        <div class="sc sc-o"><div class="sc-lbl">Total Users</div><div class="sc-val" id="an-users">—</div></div>
+      </div>
+      <div class="r2">
+        <div class="card">
+          <div class="card-hd">📈 Readings Per Month</div>
+          <div class="cw"><canvas id="an-month"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hd">🥧 Health Score Breakdown</div>
+          <div class="cw"><canvas id="an-score-chart"></canvas></div>
+        </div>
+      </div>
+      <div class="r2">
+        <div class="card">
+          <div class="card-hd">🌾 Top Crops Recommended</div>
+          <div class="cw"><canvas id="an-crops"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hd">🗺️ Users by State</div>
+          <div class="cw"><canvas id="an-state"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ACTIVITY LOGS ════════════════════════════════════════════ -->
+    <div class="sec" id="sec-logs">
+      <h2 class="stitle">Activity Logs</h2>
+      <div class="card">
+        <div id="logs-list"><div class="empty">Loading logs…</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ MODALS ══════════════════════════════════════════════════════ -->
+
+<!-- Add/Edit User Modal -->
+<div class="overlay" id="user-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('user-modal')">✕</button>
+    <h3 id="user-modal-title">Add User</h3>
+    <div class="alert" id="user-alert"></div>
+    <input type="hidden" id="edit-uid">
+    <div class="fr">
+      <div class="fg"><label>Username *</label><input id="u-username" placeholder="ravi_farmer"></div>
+      <div class="fg"><label>Full Name</label><input id="u-fullname" placeholder="Ravi Kumar"></div>
+    </div>
+    <div class="fg"><label>Email *</label><input id="u-email" type="email" placeholder="user@example.com"></div>
+    <div class="fr">
+      <div class="fg"><label>Farm Name</label><input id="u-farm" placeholder="Green Acres"></div>
+      <div class="fg"><label>State</label><select id="u-state"><option value="">Select</option></select></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Password <span id="pw-hint">(required)</span></label><input id="u-pw" type="password" placeholder="Min 6 chars"></div>
+      <div class="fg"><label>Role</label>
+        <select id="u-role"><option value="user">User</option><option value="admin">Admin</option></select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px;">
+      <button class="btn btn-g" style="flex:1" onclick="saveUser()">💾 Save</button>
+      <button class="btn btn-r" onclick="closeModal('user-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- View User Detail Modal -->
+<div class="overlay" id="view-modal">
+  <div class="modal" style="width:620px">
+    <button class="modal-close" onclick="closeModal('view-modal')">✕</button>
+    <h3 id="view-title">User Details</h3>
+    <div id="view-body"></div>
+  </div>
+</div>
+
+<!-- Add/Edit Crop Modal -->
+<div class="overlay" id="crop-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('crop-modal')">✕</button>
+    <h3 id="crop-modal-title">Add Crop</h3>
+    <div class="alert" id="crop-alert"></div>
+    <input type="hidden" id="edit-cid">
+    <div class="fr">
+      <div class="fg"><label>Crop Name *</label><input id="c-name" placeholder="Rice"></div>
+      <div class="fg"><label>Local Name</label><input id="c-local" placeholder="Chawal"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Category</label>
+        <select id="c-cat">
+          <option>Cereal</option><option>Oilseed</option><option>Pulse</option>
+          <option>Vegetable</option><option>Fruit</option><option>Spice</option><option>Cash</option>
+        </select>
+      </div>
+      <div class="fg"><label>Season</label>
+        <select id="c-season">
+          <option>Kharif</option><option>Rabi</option><option>Annual</option><option>Perennial</option>
+        </select>
+      </div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Min pH</label><input id="c-minph" type="number" step="0.1" placeholder="5.5"></div>
+      <div class="fg"><label>Max pH</label><input id="c-maxph" type="number" step="0.1" placeholder="7.5"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Min Moisture %</label><input id="c-minm" type="number" placeholder="30"></div>
+      <div class="fg"><label>Max Moisture %</label><input id="c-maxm" type="number" placeholder="70"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Min Temp °C</label><input id="c-mint" type="number" placeholder="15"></div>
+      <div class="fg"><label>Max Temp °C</label><input id="c-maxt" type="number" placeholder="35"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Emoji</label><input id="c-emoji" placeholder="🌾" maxlength="4"></div>
+      <div class="fg"><label>Description</label><input id="c-desc" placeholder="Short description"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px;">
+      <button class="btn btn-g" style="flex:1" onclick="saveCrop()">💾 Save Crop</button>
+      <button class="btn btn-r" onclick="closeModal('crop-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '';
+let admin = null;
+let monthChart=null, scoreChart=null, cropChart=null, stateChart=null;
+let anMonthChart=null, anScoreChart=null, anCropChart=null, anStateChart=null;
+
+const TITLES = {
+  overview:'Admin Dashboard', users:'User Management',
+  data:'Soil Readings Data', crops:'Crop Management',
+  analytics:'Analytics & Reports', logs:'Activity Logs'
+};
+
+// ── Boot ──────────────────────────────────────────────────────────
+addEventListener('DOMContentLoaded', ()=>{
+  const s = localStorage.getItem('ssUser');
+  if(!s){ location.href='/'; return; }
+  admin = JSON.parse(s);
+  if(admin.role !== 'admin'){
+    alert('Access denied. Admin only.');
+    location.href='/dashboard'; return;
+  }
+  document.getElementById('adminName').textContent = admin.username || admin.full_name;
+  loadStates();
+  loadOverview();
+  tick(); setInterval(tick,1000);
+});
+
+function tick(){ document.getElementById('clk').textContent = new Date().toLocaleTimeString('en-IN'); }
+
+function go(id){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on'));
+  document.getElementById('sec-'+id).classList.add('on');
+  document.querySelectorAll('.ni').forEach(n=>{ if(n.getAttribute('onclick')?.includes(`'${id}'`)) n.classList.add('on'); });
+  document.getElementById('ptitle').textContent = TITLES[id]||id;
+  if(id==='users')     loadUsers();
+  if(id==='data')      loadReadings();
+  if(id==='crops')     loadCrops();
+  if(id==='analytics') loadAnalytics();
+  if(id==='logs')      loadLogs();
+}
+
+// ── States ────────────────────────────────────────────────────────
+async function loadStates(){
+  try{
+    const {states} = await fetch(`${API}/api/states`).then(r=>r.json());
+    ['u-state'].forEach(sid=>{
+      const sel=document.getElementById(sid);
+      sel.innerHTML='<option value="">Select</option>';
+      states.forEach(s=>{ const o=document.createElement('option'); o.value=s; o.textContent=s; sel.appendChild(o); });
+    });
+  }catch(e){}
+}
+
+// ── OVERVIEW ──────────────────────────────────────────────────────
+async function loadOverview(){
+  // Load stats
+  try{
+    const stats = await fetch(`${API}/api/admin/stats`).then(r=>r.json());
+    document.getElementById('st-users').textContent  = stats.total_users    ?? 0;
+    document.getElementById('st-reads').textContent  = stats.total_readings ?? 0;
+    document.getElementById('st-crops').textContent  = stats.total_crops    ?? 0;
+    document.getElementById('st-score').textContent  = stats.avg_score      || '—';
+    document.getElementById('st-users-new').textContent = `+${stats.new_users||0} new this week`;
+    document.getElementById('st-reads-new').textContent = `+${stats.new_readings||0} this week`;
+  }catch(e){ console.error('Stats error:',e); }
+
+  // Load analytics charts
+  try{
+    const an = await fetch(`${API}/api/admin/analytics`).then(r=>r.json());
+    buildMonthChart('monthChart', an.monthly||[], monthChart, v=>monthChart=v);
+    buildScoreChart('scoreChart', an.score_dist||{}, scoreChart, v=>scoreChart=v);
+    if((an.top_crops||[]).length)
+      buildBarChart('cropChart', an.top_crops.map(c=>c.emoji+' '+c.name), an.top_crops.map(c=>c.count), '#72B836', cropChart, v=>cropChart=v);
+    else
+      document.getElementById('cropChart').parentElement.innerHTML='<div class="empty" style="padding:40px">No crop recommendations yet</div>';
+    if((an.users_by_state||[]).length)
+      buildBarChart('stateChart', an.users_by_state.map(c=>c.state), an.users_by_state.map(c=>c.count), '#2980B9', stateChart, v=>stateChart=v);
+    else
+      document.getElementById('stateChart').parentElement.innerHTML='<div class="empty" style="padding:40px">No state data yet</div>';
+  }catch(e){ console.error('Analytics error:',e); }
+
+  // Load logs — independent, won't crash if table missing
+  try{
+    const logs = await fetch(`${API}/api/admin/logs`).then(r=>r.json());
+    renderLogs(logs.logs||[], 'ov-logs', 6);
+  }catch(e){
+    document.getElementById('ov-logs').innerHTML='<div class="empty">Run the activity_logs SQL in MySQL Workbench to enable logs</div>';
+  }
+}
+
+// ── USERS ─────────────────────────────────────────────────────────
+async function loadUsers(q=''){
+  try{
+    const url = q ? `${API}/api/admin/users?q=${encodeURIComponent(q)}` : `${API}/api/admin/users`;
+    const {users} = await fetch(url).then(r=>r.json());
+    const tbody = document.getElementById('user-tbody');
+    if(!users||!users.length){ tbody.innerHTML='<tr><td colspan="10" class="empty">No users found</td></tr>'; return; }
+    tbody.innerHTML = users.map((u,i)=>`
+      <tr>
+        <td>${i+1}</td>
+        <td><strong>${u.username}</strong></td>
+        <td>${u.full_name||'—'}</td>
+        <td style="font-size:12px">${u.email}</td>
+        <td>${u.state||'—'}</td>
+        <td><span class="tbg ${u.role==='admin'?'bg-warn':'bg-blue'}">${u.role}</span></td>
+        <td>${u.total_readings||0}</td>
+        <td>${u.avg_score||'—'}</td>
+        <td style="font-size:11px">${new Date(u.created_at).toLocaleDateString('en-IN')}</td>
+        <td style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn btn-b" style="padding:4px 8px;font-size:11px" onclick="viewUser(${u.id})">👁 View</button>
+          <button class="btn btn-o" style="padding:4px 8px;font-size:11px" onclick="openEditUser(${u.id},'${u.username}','${u.full_name||''}','${u.email}','${u.farm_name||''}','${u.state||''}','${u.role}')">✏️ Edit</button>
+          <button class="btn btn-r" style="padding:4px 8px;font-size:11px" onclick="deleteUser(${u.id},'${u.username}')">🗑</button>
+        </td>
+      </tr>`).join('');
+  }catch(e){ console.error(e); }
+}
+
+function searchUsers(){
+  const q = document.getElementById('user-search').value;
+  loadUsers(q);
+}
+
+async function viewUser(uid){
+  try{
+    const {user,readings} = await fetch(`${API}/api/admin/users/${uid}`).then(r=>r.json());
+    document.getElementById('view-title').textContent = `👤 ${user.username}`;
+    document.getElementById('view-body').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;font-size:13px;">
+        <div><b>Full Name:</b> ${user.full_name||'—'}</div>
+        <div><b>Email:</b> ${user.email}</div>
+        <div><b>Farm:</b> ${user.farm_name||'—'}</div>
+        <div><b>State:</b> ${user.state||'—'}</div>
+        <div><b>District:</b> ${user.district||'—'}</div>
+        <div><b>Area:</b> ${user.area_acres||0} acres</div>
+        <div><b>Role:</b> <span class="tbg ${user.role==='admin'?'bg-warn':'bg-blue'}">${user.role}</span></div>
+        <div><b>Joined:</b> ${new Date(user.created_at).toLocaleDateString('en-IN')}</div>
+      </div>
+      <div style="font-weight:600;margin-bottom:10px;font-size:13px;">Recent Readings (${readings.length})</div>
+      <div style="overflow-x:auto">
+      <table style="min-width:400px">
+        <thead><tr><th>Time</th><th>Temp</th><th>Moisture</th><th>Score</th><th>Crops</th></tr></thead>
+        <tbody>${readings.map(r=>`<tr>
+          <td style="font-size:11px">${new Date(r.recorded_at).toLocaleString('en-IN')}</td>
+          <td>${r.temperature}°C</td><td>${r.moisture}%</td>
+          <td><span class="tbg ${r.health_score>=80?'bg-good':r.health_score>=60?'bg-warn':'bg-bad'}">${r.health_score||'—'}</span></td>
+          <td style="font-size:11px">${r.crops||'—'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+      <div style="margin-top:14px;display:flex;gap:8px;">
+        <button class="btn btn-o" style="flex:1" onclick="changeRole(${user.id},'${user.role==='admin'?'user':'admin'}')">
+          🔄 Switch to ${user.role==='admin'?'User':'Admin'}
+        </button>
+      </div>`;
+    openModal('view-modal');
+  }catch(e){}
+}
+
+function openAddUser(){
+  document.getElementById('user-modal-title').textContent = 'Add New User';
+  document.getElementById('edit-uid').value = '';
+  document.getElementById('pw-hint').textContent = '(required)';
+  ['u-username','u-fullname','u-email','u-farm','u-pw'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('u-state').value='';
+  document.getElementById('u-role').value='user';
+  openModal('user-modal');
+}
+
+function openEditUser(id,username,fullname,email,farm,state,role){
+  document.getElementById('user-modal-title').textContent = 'Edit User';
+  document.getElementById('edit-uid').value   = id;
+  document.getElementById('u-username').value = username;
+  document.getElementById('u-fullname').value = fullname;
+  document.getElementById('u-email').value    = email;
+  document.getElementById('u-farm').value     = farm;
+  document.getElementById('u-state').value    = state;
+  document.getElementById('u-role').value     = role;
+  document.getElementById('u-pw').value       = '';
+  document.getElementById('pw-hint').textContent = '(leave blank to keep)';
+  openModal('user-modal');
+}
+
+async function saveUser(){
+  const uid      = document.getElementById('edit-uid').value;
+  const username = document.getElementById('u-username').value.trim();
+  const email    = document.getElementById('u-email').value.trim();
+  const pw       = document.getElementById('u-pw').value;
+  const full_name= document.getElementById('u-fullname').value.trim();
+  const farm_name= document.getElementById('u-farm').value.trim();
+  const state    = document.getElementById('u-state').value;
+  const role     = document.getElementById('u-role').value;
+  if(!uid && (!username||!email||!pw)) return showAlert('user-alert','Fill username, email and password','err');
+  try{
+    let res;
+    if(uid){
+      res = await fetch(`${API}/api/admin/users/${uid}`,{
+        method:'PUT', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({full_name,email,farm_name,state,admin_id:admin.id})
+      }).then(r=>r.json());
+      // Also update role
+      await fetch(`${API}/api/admin/users/${uid}/role`,{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({role,admin_id:admin.id})
+      });
+    } else {
+      res = await fetch(`${API}/api/admin/users/add`,{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({username,email,password:pw,full_name,farm_name,state,role,admin_id:admin.id})
+      }).then(r=>r.json());
+    }
+    if(res.success){ closeModal('user-modal'); toast('✅ User saved'); loadUsers(); }
+    else showAlert('user-alert', res.error||'Failed','err');
+  }catch(e){ showAlert('user-alert','Server error','err'); }
+}
+
+async function deleteUser(uid, username){
+  if(!confirm(`Delete user "${username}"? This will also delete all their readings.`)) return;
+  const res = await fetch(`${API}/api/admin/users/${uid}`,{
+    method:'DELETE', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({admin_id:admin.id})
+  }).then(r=>r.json());
+  if(res.success){ toast('🗑️ User deleted'); loadUsers(); }
+  else toast('❌ Delete failed');
+}
+
+async function changeRole(uid, newRole){
+  const res = await fetch(`${API}/api/admin/users/${uid}/role`,{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({role:newRole, admin_id:admin.id})
+  }).then(r=>r.json());
+  if(res.success){ toast(`✅ Role changed to ${newRole}`); closeModal('view-modal'); loadUsers(); }
+}
+
+// ── READINGS DATA ─────────────────────────────────────────────────
+async function loadReadings(q=''){
+  const limit = document.getElementById('data-limit')?.value || 50;
+  const url   = q ? `${API}/api/admin/readings?q=${encodeURIComponent(q)}&limit=${limit}`
+                  : `${API}/api/admin/readings?limit=${limit}`;
+  try{
+    const {readings} = await fetch(url).then(r=>r.json());
+    const tbody = document.getElementById('data-tbody');
+    if(!readings||!readings.length){ tbody.innerHTML='<tr><td colspan="9" class="empty">No readings</td></tr>'; return; }
+    tbody.innerHTML = readings.map((r,i)=>{
+      const sc = r.health_score||0;
+      const cls = sc>=80?'bg-good':sc>=60?'bg-warn':'bg-bad';
+      return `<tr>
+        <td>${i+1}</td>
+        <td><strong>${r.username||'—'}</strong><br><span style="font-size:11px;color:var(--muted)">${r.full_name||''}</span></td>
+        <td>${r.temperature}°C</td>
+        <td>${r.moisture}%</td>
+        <td><span class="tbg ${cls}">${sc}</span></td>
+        <td style="font-size:12px">${r.matched_crops||'—'}</td>
+        <td style="font-size:11px;color:var(--muted)">${r.location_note||'—'}</td>
+        <td style="font-size:11px">${new Date(r.recorded_at).toLocaleString('en-IN')}</td>
+        <td><button class="btn btn-r" style="padding:4px 8px;font-size:11px" onclick="deleteReading(${r.id})">🗑</button></td>
+      </tr>`;
+    }).join('');
+  }catch(e){}
+}
+
+function searchReadings(){
+  const q = document.getElementById('data-search').value;
+  loadReadings(q);
+}
+
+async function deleteReading(rid){
+  if(!confirm('Delete this reading?')) return;
+  const res = await fetch(`${API}/api/admin/readings/${rid}`,{
+    method:'DELETE', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({admin_id:admin.id})
+  }).then(r=>r.json());
+  if(res.success){ toast('🗑️ Reading deleted'); loadReadings(); }
+}
+
+// ── CROPS ─────────────────────────────────────────────────────────
+async function loadCrops(){
+  try{
+    const {crops} = await fetch(`${API}/api/admin/crops`).then(r=>r.json());
+    const tbody = document.getElementById('crop-tbody');
+    if(!crops||!crops.length){ tbody.innerHTML='<tr><td colspan="10" class="empty">No crops</td></tr>'; return; }
+    tbody.innerHTML = crops.map((c,i)=>`<tr>
+      <td>${i+1}</td>
+      <td style="font-size:20px">${c.emoji||'🌾'}</td>
+      <td><strong>${c.name}</strong></td>
+      <td>${c.local_name||'—'}</td>
+      <td><span class="tbg bg-blue">${c.category||'—'}</span></td>
+      <td>${c.season||'—'}</td>
+      <td>${c.min_ph}–${c.max_ph}</td>
+      <td>${c.min_moisture}–${c.max_moisture}%</td>
+      <td>${c.min_temp}–${c.max_temp}°C</td>
+      <td style="display:flex;gap:5px">
+        <button class="btn btn-o" style="padding:4px 8px;font-size:11px" onclick='openEditCrop(${JSON.stringify(c)})'>✏️</button>
+        <button class="btn btn-r" style="padding:4px 8px;font-size:11px" onclick="deleteCrop(${c.id},'${c.name}')">🗑</button>
+      </td>
+    </tr>`).join('');
+  }catch(e){}
+}
+
+function openAddCrop(){
+  document.getElementById('crop-modal-title').textContent='Add Crop';
+  document.getElementById('edit-cid').value='';
+  ['c-name','c-local','c-emoji','c-desc'].forEach(id=>document.getElementById(id).value='');
+  ['c-minph','c-maxph','c-minm','c-maxm','c-mint','c-maxt'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('c-cat').value='Cereal';
+  document.getElementById('c-season').value='Kharif';
+  openModal('crop-modal');
+}
+
+function openEditCrop(c){
+  document.getElementById('crop-modal-title').textContent='Edit Crop';
+  document.getElementById('edit-cid').value  = c.id;
+  document.getElementById('c-name').value    = c.name||'';
+  document.getElementById('c-local').value   = c.local_name||'';
+  document.getElementById('c-cat').value     = c.category||'Cereal';
+  document.getElementById('c-season').value  = c.season||'Kharif';
+  document.getElementById('c-minph').value   = c.min_ph||'';
+  document.getElementById('c-maxph').value   = c.max_ph||'';
+  document.getElementById('c-minm').value    = c.min_moisture||'';
+  document.getElementById('c-maxm').value    = c.max_moisture||'';
+  document.getElementById('c-mint').value    = c.min_temp||'';
+  document.getElementById('c-maxt').value    = c.max_temp||'';
+  document.getElementById('c-emoji').value   = c.emoji||'';
+  document.getElementById('c-desc').value    = c.description||'';
+  openModal('crop-modal');
+}
+
+async function saveCrop(){
+  const cid  = document.getElementById('edit-cid').value;
+  const data = {
+    name:       document.getElementById('c-name').value.trim(),
+    local_name: document.getElementById('c-local').value.trim(),
+    category:   document.getElementById('c-cat').value,
+    season:     document.getElementById('c-season').value,
+    min_ph:     parseFloat(document.getElementById('c-minph').value),
+    max_ph:     parseFloat(document.getElementById('c-maxph').value),
+    min_moisture:parseFloat(document.getElementById('c-minm').value),
+    max_moisture:parseFloat(document.getElementById('c-maxm').value),
+    min_temp:   parseFloat(document.getElementById('c-mint').value),
+    max_temp:   parseFloat(document.getElementById('c-maxt').value),
+    emoji:      document.getElementById('c-emoji').value||'🌾',
+    description:document.getElementById('c-desc').value.trim(),
+    admin_id:   admin.id
+  };
+  if(!data.name) return showAlert('crop-alert','Crop name is required','err');
+  try{
+    const url    = cid ? `${API}/api/admin/crops/${cid}` : `${API}/api/admin/crops`;
+    const method = cid ? 'PUT' : 'POST';
+    const res    = await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(r=>r.json());
+    if(res.success){ closeModal('crop-modal'); toast('✅ Crop saved'); loadCrops(); }
+    else showAlert('crop-alert', res.error||'Failed','err');
+  }catch(e){ showAlert('crop-alert','Server error','err'); }
+}
+
+async function deleteCrop(cid, name){
+  if(!confirm(`Delete crop "${name}"?`)) return;
+  const res = await fetch(`${API}/api/admin/crops/${cid}`,{
+    method:'DELETE', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({admin_id:admin.id})
+  }).then(r=>r.json());
+  if(res.success){ toast('🗑️ Crop deleted'); loadCrops(); }
+}
+
+// ── ANALYTICS ─────────────────────────────────────────────────────
+async function loadAnalytics(){
+  try{
+    const stats = await fetch(`${API}/api/admin/stats`).then(r=>r.json());
+    document.getElementById('an-reads').textContent = stats.total_readings ?? 0;
+    document.getElementById('an-score').textContent = stats.avg_score      || '—';
+    document.getElementById('an-users').textContent = stats.total_users    ?? 0;
+  }catch(e){ console.error('Analytics stats error:',e); }
+
+  try{
+    const an = await fetch(`${API}/api/admin/analytics`).then(r=>r.json());
+    buildMonthChart('an-month', an.monthly||[], anMonthChart, v=>anMonthChart=v);
+    buildScoreChart('an-score-chart', an.score_dist||{}, anScoreChart, v=>anScoreChart=v);
+
+    if((an.top_crops||[]).length)
+      buildBarChart('an-crops', an.top_crops.map(c=>c.emoji+' '+c.name), an.top_crops.map(c=>c.count),'#72B836',anCropChart,v=>anCropChart=v);
+    else
+      document.getElementById('an-crops').parentElement.innerHTML='<div class="empty" style="padding:40px">No crop data yet — add soil readings first</div>';
+
+    if((an.users_by_state||[]).length)
+      buildBarChart('an-state', an.users_by_state.map(c=>c.state), an.users_by_state.map(c=>c.count),'#2980B9',anStateChart,v=>anStateChart=v);
+    else
+      document.getElementById('an-state').parentElement.innerHTML='<div class="empty" style="padding:40px">No state data yet — users need to set their state</div>';
+  }catch(e){ console.error('Analytics chart error:',e); }
+}
+
+// ── LOGS ──────────────────────────────────────────────────────────
+async function loadLogs(){
+  try{
+    const {logs} = await fetch(`${API}/api/admin/logs`).then(r=>r.json());
+    renderLogs(logs||[], 'logs-list', 100);
+  }catch(e){}
+}
+
+const LOG_ICONS = {user_add:'➕',user_edit:'✏️',user_delete:'🗑️',role_change:'🔄',reading_delete:'📡',crop_add:'🌱',crop_edit:'🌿',crop_delete:'🍂'};
+function renderLogs(logs, cid, limit){
+  const el = document.getElementById(cid);
+  if(!logs.length){ el.innerHTML='<div class="empty">No activity logs yet</div>'; return; }
+  el.innerHTML = logs.slice(0,limit).map(l=>`
+    <div class="log-item">
+      <div class="log-ico">${LOG_ICONS[l.action]||'📌'}</div>
+      <div class="log-detail">
+        <div class="log-action">${l.detail||l.action}</div>
+        <div class="log-time">by ${l.admin_name||'Admin'} · ${new Date(l.created_at).toLocaleString('en-IN')}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ── CHARTS ────────────────────────────────────────────────────────
+function buildMonthChart(cid, data, existing, setter){
+  if(existing) existing.destroy();
+  const el = document.getElementById(cid);
+  if(!el) return;
+  if(!data||!data.length){
+    el.parentElement.innerHTML='<div class="empty" style="padding:40px;color:var(--muted)">No readings in last 6 months yet<br><small>Data will appear as Arduino sends readings</small></div>';
+    return;
+  }
+  const ctx = el.getContext('2d');
+  setter(new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels: data.map(d=>d.month),
+      datasets:[
+        {label:'Readings', data:data.map(d=>d.count), backgroundColor:'rgba(114,184,54,.7)', borderRadius:6},
+        {label:'Avg Score',data:data.map(d=>d.avg_score||0), backgroundColor:'rgba(200,154,46,.7)', borderRadius:6, yAxisID:'y2'}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'top',labels:{font:{family:'DM Sans',size:11},boxWidth:10}}},
+      scales:{
+        x:{grid:{color:'#EEF4E2'},ticks:{font:{family:'DM Sans'}}},
+        y:{grid:{color:'#EEF4E2'},ticks:{font:{family:'DM Sans'}}},
+        y2:{position:'right',grid:{display:false},ticks:{font:{family:'DM Sans'}}}
+      }}
+  }));
+}
+
+function buildScoreChart(cid, dist, existing, setter){
+  if(existing) existing.destroy();
+  const el = document.getElementById(cid);
+  if(!el) return;
+  const vals = [dist.excellent||0, dist.good||0, dist.fair||0, dist.poor||0];
+  const total = vals.reduce((a,b)=>a+b,0);
+  if(total === 0){
+    el.parentElement.innerHTML='<div class="empty" style="padding:40px;color:var(--muted)">No health score data yet<br><small>Add soil readings to see distribution</small></div>';
+    return;
+  }
+  const ctx = el.getContext('2d');
+  setter(new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels:['Excellent (≥80)','Good (60-79)','Fair (40-59)','Poor (<40)'],
+      datasets:[{data: vals,
+        backgroundColor:['#1A6B3A','#B7770D','#EA580C','#B03A2E'],
+        borderWidth:2,borderColor:'white'}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{family:'DM Sans',size:11},boxWidth:10}}}}
+  }));
+}
+
+function buildBarChart(cid, labels, data, color, existing, setter){
+  if(existing) existing.destroy();
+  if(!labels.length){ return; }
+  const ctx = document.getElementById(cid).getContext('2d');
+  setter(new Chart(ctx,{
+    type:'bar',
+    data:{labels, datasets:[{data, backgroundColor:color+'BB', borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'#EEF4E2'},ticks:{font:{family:'DM Sans',size:11}}},
+              y:{grid:{color:'#EEF4E2'},ticks:{font:{family:'DM Sans'}}}}}
+  }));
+}
+
+// ── MODAL HELPERS ─────────────────────────────────────────────────
+function openModal(id){ document.getElementById(id).classList.add('on'); }
+function closeModal(id){ document.getElementById(id).classList.remove('on'); }
+function showAlert(id,msg,type){ const el=document.getElementById(id); el.textContent=msg; el.className='alert '+type; el.style.display='block'; }
+
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+function logout(){ localStorage.removeItem('ssUser'); location.href='/'; }
+</script>
+</body>
+</html>
